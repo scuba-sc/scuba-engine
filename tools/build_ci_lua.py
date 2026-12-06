@@ -2,6 +2,7 @@
 """Build the candidate CI's Windows-only Lua CLI from verified upstream source."""
 import hashlib
 from http.client import IncompleteRead
+import json
 from io import BytesIO
 from pathlib import Path
 import ssl
@@ -15,7 +16,8 @@ from urllib.request import urlopen
 # Upstream source and digest: https://www.lua.org/ftp/ (same Lua release as Core).
 VERSION = '5.4.8'
 URL = f'https://www.lua.org/ftp/lua-{VERSION}.tar.gz'
-SHA256 = '4f18ddae154e793e46eeab727c59ef1c0c0c2b744e7b94219710d76f530629ae'
+CHECKSUMS = Path(__file__).resolve().parents[1] / 'cmake/third-party-sha256.json'
+SHA256 = json.loads(CHECKSUMS.read_text(encoding='utf-8'))[f'lua-{VERSION}']
 
 
 def download_source():

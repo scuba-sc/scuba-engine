@@ -25,11 +25,8 @@ build-app4/sco-plugin-check build-app4/diegetic_shop_inv/root/diegetic_shop_inv 
 ```
 
 `plugins/CMakeLists.txt` is included by the repository root and is also a
-standalone configure entry point. It reuses `cmake/ScubaSdk.cmake` to download
-the published SDK 2.4.0 host-source kit and verify SHA-256
-`a0aaaba07e3d4eb0d8c264912cd6f2ab23f0d237a99fa07816005790a76efc4c`.
-For offline development, add `-DSCUBA_SDK_ARCHIVE_DIR=<release-payload-directory>`
-to the configure command; this option still verifies the archive hash.
+standalone configure entry point. It builds the SDK from the Core submodule or the
+checkout selected by `SCO_CORE_DIR`.
 The repository root already includes `plugins/`. A different parent project
 must include it with `add_subdirectory(plugins)` after setting up the SDK.
 

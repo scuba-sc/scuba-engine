@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12.10'
+          python-version: '3.12'
       - uses: oven-sh/setup-bun@v2
       - uses: actions/setup-node@v4
         with:
