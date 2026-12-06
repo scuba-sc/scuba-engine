@@ -7,6 +7,7 @@
 #include "sco/host.h"
 #include "sco/log.h"
 #include "sco/runtime.h"
+#include "sc_loadout.h"
 
 #include <iterator>
 #include <algorithm>
@@ -80,6 +81,9 @@ constexpr CapDef kCaps[] = {
     { "game.hangar.atc_cancel", "game.hangar", false },
     { "game.loadout.apply", "game.loadout", true },
     { "game.loadout.weapons", "game.loadout", false },
+#ifdef SC_LOADOUT_VERSION_1_3
+    { "game.loadout.outfit", "game.loadout", false },
+#endif
     { "game.mining", "game.mining", false },
     { "game.missions.read", "game.missions", true },
     { "game.missions.accept", "game.missions", true },

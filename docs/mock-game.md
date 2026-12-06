@@ -137,7 +137,7 @@ Versions are query-service arguments; the table's first field is its full size.
 | `game.input` | `SC_INPUT_SERVICE_VERSION` | `input.cpp` | Static action declaration registry |
 | `game.inventory` | 1.2 | `inventory.cpp` | Synthetic player snapshot; layout snapshot refused |
 | `game.inventory.contents` | 1.0 | `inventory_contents.cpp` | Synthetic container snapshots, subject to availability |
-| `game.loadout` | 1.2 | `loadout.cpp` | Typed batch equip with per-slot applied/missing/unsupported results; weapon and multitool slots 8-21 also need `game.loadout.weapons` (else that slot stays `UNAVAILABLE`), 22+ `UNSUPPORTED`; tick-driven submit/status/cancel jobs |
+| `game.loadout` | 1.3 with outfit-capable Core | `loadout.cpp` | Typed equip with per-slot results and tick-driven jobs. Weapon and multitool slots require `game.loadout.weapons`; outfit slots require `game.loadout.outfit` and an async submit. Synchronous outfit requests report `UNSUPPORTED`. |
 | `game.mining` | 1.0 | `mining.cpp` | Owner request/state, tick-driven synthetic cell/promotion counters |
 | `game.missions` | 1.0 | `missions.cpp` | Offers, owner-scoped acceptance/status/progress/abandon, bounded script ingestion |
 | `game.owned` | 1.0 | `owned.cpp` | Retain/remove build, owned NPC/seat-NPC removal, receipt/forget |

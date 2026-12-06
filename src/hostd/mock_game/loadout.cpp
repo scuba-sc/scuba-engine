@@ -1,5 +1,5 @@
-// game.loadout 1.1 (sc_loadout.h): typed local-player equip of the scene's synthetic items. Slots
-// 8-21 (weapons and multitool attachments, new in 1.1) also need game.loadout.weapons.
+// game.loadout (sc_loadout.h): typed local-player equip of the scene's synthetic items.
+// Slots 8-21 need game.loadout.weapons; 1.3 slots 22-31 are async-only and opt-in.
 #include "hostd/mock_game/common.h"
 #include "hostd/mock_game/services.h"
 #include "sc_loadout.h"
@@ -14,6 +14,18 @@ namespace {
 std::array<std::string, 22> g_equipped;
 bool g_applying = false;
 
+#if defined(SC_LOADOUT_VERSION_1_3)
+constexpr uint32_t kVersion = SC_LOADOUT_VERSION_1_3;
+constexpr char kOutfitCapability[] = "game.loadout.outfit";
+std::array<std::string, SC_LOADOUT_SLOT_JEWELLERY - SC_LOADOUT_SLOT_CLOTHING_TORSO_0 + 1> g_outfit;
+
+bool OutfitSlot(uint32_t slot) {
+    return slot >= SC_LOADOUT_SLOT_CLOTHING_TORSO_0 && slot <= SC_LOADOUT_SLOT_JEWELLERY;
+}
+#else
+constexpr uint32_t kVersion = SC_LOADOUT_VERSION_1_2;
+#endif
+
 bool ValidItemName(const char* name) {
     const void* nul = std::memchr(name, '\0', SC_LOADOUT_ITEM_NAME_BYTES);
     if (!nul) return false;
@@ -26,7 +38,28 @@ bool ValidItemName(const char* name) {
     return true;
 }
 
-sco_result Apply(sco_plugin* self, const sc_loadout_request* req, sc_loadout_report* report) {
+sc_loadout_status Equip(const Scene& scene, const sc_loadout_item& item, std::string& equipped) {
+    if (!scene.items.count(item.item_class)) return SC_LOADOUT_ITEM_MISSING;
+    if (!scene.spawned) return SC_LOADOUT_FAILED;
+    equipped = item.item_class;
+    return SC_LOADOUT_APPLIED;
+}
+
+sc_loadout_status EquipSlot(const Scene& scene, const sc_loadout_item& item, [[maybe_unused]] bool fromJob) {
+#if defined(SC_LOADOUT_VERSION_1_3)
+    if (fromJob && OutfitSlot(item.slot)) {
+        if (!Ready(kOutfitCapability)) return SC_LOADOUT_UNAVAILABLE;
+        return Equip(scene, item, g_outfit[item.slot - SC_LOADOUT_SLOT_CLOTHING_TORSO_0]);
+    }
+#endif
+    if (item.slot < SC_LOADOUT_SLOT_HEAD || item.slot > SC_LOADOUT_SLOT_SIDEARM_TOOL_BATTERY)
+        return SC_LOADOUT_UNSUPPORTED;
+    if (item.slot >= SC_LOADOUT_SLOT_PRIMARY && !Ready("game.loadout.weapons"))
+        return SC_LOADOUT_UNAVAILABLE;
+    return Equip(scene, item, g_equipped[item.slot]);
+}
+
+sco_result ApplyItems(sco_plugin* self, const sc_loadout_request* req, sc_loadout_report* report, bool fromJob) {
     if (!OnGame()) return SCO_WRONG_THREAD;
     if (!LivePlugin(self)) return SCO_BAD_ARG;
     if (!req || !report || req->size < sizeof(sc_loadout_request) || report->size < sizeof(sc_loadout_report))
@@ -54,24 +87,17 @@ sco_result Apply(sco_plugin* self, const sc_loadout_request* req, sc_loadout_rep
     uint32_t applied = 0;
     for (uint32_t i = 0; i < req->count; ++i) {
         const sc_loadout_item& item = req->items[i];
-        sc_loadout_status status = SC_LOADOUT_APPLIED;
-        if (item.slot < SC_LOADOUT_SLOT_HEAD || item.slot > SC_LOADOUT_SLOT_SIDEARM_TOOL_BATTERY)
-            status = SC_LOADOUT_UNSUPPORTED;
-        else if (item.slot >= SC_LOADOUT_SLOT_PRIMARY && !Ready("game.loadout.weapons"))
-            status = SC_LOADOUT_UNAVAILABLE;  // the kit's rule: no engine call, the slot stays UNAVAILABLE
-        else if (!s.items.count(item.item_class))
-            status = SC_LOADOUT_ITEM_MISSING;
-        else if (!s.spawned)
-            status = SC_LOADOUT_FAILED;
-        if (status == SC_LOADOUT_APPLIED) {
-            g_equipped[item.slot] = item.item_class;
-            ++applied;
-        }
+        const sc_loadout_status status = EquipSlot(s, item, fromJob);
+        if (status == SC_LOADOUT_APPLIED) ++applied;
         report->slots[i] = sc_loadout_slot_result{ item.slot, status };
     }
     g_applying = false;
     report->applied = applied;
     return applied == req->count ? SCO_OK : SCO_FAILED;
+}
+
+sco_result Apply(sco_plugin* self, const sc_loadout_request* req, sc_loadout_report* report) {
+    return ApplyItems(self, req, report, false);
 }
 
 struct Job {
@@ -94,6 +120,10 @@ sco_result Submit(sco_plugin* self, const sc_loadout_request* req, uint64_t* out
     std::set<uint32_t> seen;
     for (uint32_t i = 0; i < req->count; ++i)
         if (!ValidItemName(req->items[i].item_class) || !seen.insert(req->items[i].slot).second) return SCO_BAD_ARG;
+#if defined(SC_LOADOUT_VERSION_1_3)
+    for (uint32_t i = 0; i < req->count; ++i)
+        if (OutfitSlot(req->items[i].slot) && !Ready(kOutfitCapability)) return SCO_UNAVAILABLE;
+#endif
     if (!Ready("game.loadout.apply")) return SCO_UNAVAILABLE;
     for (const auto& [id, job] : g_jobs) { (void)id; if (job.owner == self) return SCO_TOO_MANY; }
     if (g_jobs.size() >= SC_LOADOUT_MAX_JOBS) return SCO_TOO_MANY;
@@ -135,7 +165,7 @@ void Tick() {
         const uint32_t index = job.report.completed;
         sc_loadout_request req{ sizeof(req), 1, sizeof(sc_loadout_item), 0, &job.items[index] };
         sc_loadout_report report{}; report.size = sizeof(report);
-        const sco_result result = Apply(static_cast<sco_plugin*>(const_cast<void*>(job.owner)), &req, &report);
+        const sco_result result = ApplyItems(static_cast<sco_plugin*>(const_cast<void*>(job.owner)), &req, &report, true);
         if (result == SCO_UNAVAILABLE || result == SCO_BAD_ARG || result == SCO_WRONG_THREAD) {
             job.report.state = SC_LOADOUT_JOB_FAILED; continue;
         }
@@ -148,6 +178,9 @@ void Tick() {
 void Reset() {
     g_jobs.clear();
     g_equipped.fill(std::string());
+#if defined(SC_LOADOUT_VERSION_1_3)
+    g_outfit.fill(std::string());
+#endif
     g_applying = false;
 }
 void Release(const void* owner) {
@@ -163,7 +196,7 @@ const sc_loadout_v1_2 kTable = { sizeof(sc_loadout_v1_2), 0, Apply, Submit, Stat
 const std::array<std::string, 22>& EquippedItems() { return g_equipped; }
 
 const ServiceDef& LoadoutService() {
-    static const ServiceDef def{ SC_LOADOUT_SERVICE_NAME, SC_LOADOUT_VERSION_1_2, &kTable, Reset, Release, Tick };
+    static const ServiceDef def{ SC_LOADOUT_SERVICE_NAME, kVersion, &kTable, Reset, Release, Tick };
     return def;
 }
 
