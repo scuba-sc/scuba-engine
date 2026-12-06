@@ -49,6 +49,6 @@ jobs:
         with:
           name: curated-test-evidence-${{ matrix.os }}
           path: |
-            ctest.xml
+            build-curated/ctest.xml
             build-curated/Release/scuba-reserved-hostd.map
           if-no-files-found: warn
