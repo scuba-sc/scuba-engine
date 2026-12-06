@@ -106,7 +106,8 @@ try {
   assert((await call('convert_asset', { path: fixture })).bytes > 0);
   const scene = await call('mock_get_state');
   assert(Array.isArray(scene.entities));
-  assert((await call('mock_list_services')).some(s => s.name === 'game.actors' && s.published));
+  const services = await call('mock_list_services');
+  assert(services.some(s => s.name === 'game.actors' && s.published));
   const missingPos = await request('tools/call', { name: 'mock_spawn_entity', arguments: { class: 'No_Position', zone: 4 } });
   assert.equal(missingPos.result.isError, true);
   assert.match(missingPos.result.content[0].text, /arguments\.pos: required/);
@@ -128,6 +129,15 @@ try {
   assert(allCaps.length > 0);
   assert(allCaps.every(c => c.name === 'game.actor_stats.write' ? !c.ready : c.ready));
   assert(allCaps.some(c => c.name === 'game.events.player_spawned' && c.ready));
+  const isOutfitCapability = c => c.name === 'game.loadout.outfit' || c.name === 'game.loadout.async';
+  assert(!allCaps.some(isOutfitCapability));
+  if (services.some(s => s.name === 'game.loadout' && s.published && s.version >= 0x10003)) {
+    const args = { name: 'game.loadout.outfit', ready: true };
+    const enabled = (await call('mock_set_capability', args)).filter(isOutfitCapability);
+    assert.deepEqual(enabled.map(c => c.name).sort(), ['game.loadout.async', 'game.loadout.outfit']);
+    assert(enabled.every(c => c.ready));
+    assert(!(await call('mock_apply_caps_profile', { name: 'all' })).some(isOutfitCapability));
+  }
   assert(Array.isArray((await call('mock_reset')).entities));
   const invalid = await request('tools/call', { name: 'mock_move_camera', arguments: { pos: [1, 2] } });
   assert.equal(invalid.result.isError, true);

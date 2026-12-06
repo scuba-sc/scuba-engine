@@ -3,9 +3,11 @@
 #include "hostd/mock_game/services.h"
 #include "hostd/mock_game/mock_game.h"
 #include "sco/app.h"
+#include "sco/caps.h"
 #include "sco/host.h"
 #include "sc_loadout.h"
 #include <cstring>
+#include <vector>
 
 namespace mg = scuba::hostd::mock_game;
 
@@ -44,15 +46,19 @@ void CheckOutfitJob(const sc_loadout_v1_2& table, void (*tick)(), const sco_api&
     for (auto& item : items) std::strcpy(item.item_class, name.c_str());
     sc_loadout_request req{sizeof(req), 3, sizeof(items[0]), 0, items};
 
-    CHECK(!api.has(kOutfitCapability));
+    CHECK(!api.has(kOutfitCapability) && !api.has(kAsyncCapability));
+    std::vector<sco::caps::Entry> registered(sco::caps::List(nullptr, 0));
+    sco::caps::List(registered.data(), registered.size());
+    for (const auto& cap : registered)
+        CHECK(std::strcmp(cap.name, kOutfitCapability) != 0 &&
+              std::strcmp(cap.name, kAsyncCapability) != 0);
     uint64_t id = 42;
     CHECK(table.submit(owner, &req, &id) == SCO_UNAVAILABLE && id == 0);
     tick();
     CHECK(mg::EquippedItems()[SC_LOADOUT_SLOT_TORSO].empty());
 
-    CHECK(api.has(kAsyncCapability));
-    CHECK(mg::SetCapability(kAsyncCapability, false));
-    CHECK(!api.has(kAsyncCapability));
+    CHECK(!mg::SetCapability(kAsyncCapability, true));
+    CHECK(!api.has(kOutfitCapability) && !api.has(kAsyncCapability));
     CHECK(mg::SetCapability(kOutfitCapability, true));
     const bool outfitAvailable = canSubmitOutfit();
     CHECK(outfitAvailable);
@@ -71,7 +77,7 @@ void CheckOutfitJob(const sc_loadout_v1_2& table, void (*tick)(), const sco_api&
     CHECK(table.status(owner, id, &report) == SCO_OK && report.state == SC_LOADOUT_JOB_PENDING &&
           report.completed == 1 && report.report.slots[0].status == SC_LOADOUT_APPLIED);
     CHECK(mg::SetCapability(kOutfitCapability, false));
-    CHECK(!api.has(kOutfitCapability) && api.has(kAsyncCapability));
+    CHECK(!api.has(kOutfitCapability) && !api.has(kAsyncCapability));
     tick();
     tick();
     CHECK(table.status(owner, id, &report) == SCO_OK && report.state == SC_LOADOUT_JOB_COMPLETE &&
@@ -86,15 +92,11 @@ void CheckOutfitJob(const sc_loadout_v1_2& table, void (*tick)(), const sco_api&
 
     CHECK(mg::SetCapability(kOutfitCapability, true));
     CHECK(canSubmitOutfit());
-    CHECK(table.submit(owner, &req, &id) == SCO_OK && id != 0);
+    // Turning off the async capability also opts out of outfits.
     CHECK(mg::SetCapability(kAsyncCapability, false));
     CHECK(!api.has(kAsyncCapability) && !api.has(kOutfitCapability));
-    tick();
-    CHECK(table.status(owner, id, &report) == SCO_OK && report.state == SC_LOADOUT_JOB_FAILED &&
-          report.completed == 0 && report.report.applied == 0);
-    CHECK(table.cancel(owner, id) == SCO_OK);
-    sc_loadout_request legacy{sizeof(legacy), 1, sizeof(items[2]), 0, &items[2]};
-    CHECK(table.submit(owner, &legacy, &id) == SCO_UNAVAILABLE && id == 0);
+    CHECK(table.submit(owner, &req, &id) == SCO_UNAVAILABLE && id == 0);
+    CheckLegacyJob(table, tick, owner, name);
 }
 #endif
 
@@ -114,7 +116,7 @@ int main() {
         sco::app::Stop();
         return CheckExit("test_mock_loadout_rc2");
     }
-    CHECK(api->has(kAsyncCapability));
+    CHECK(!api->has(kAsyncCapability));
     const auto& def = mg::LoadoutService();
 #if defined(SC_LOADOUT_VERSION_1_3)
     constexpr uint32_t version = SC_LOADOUT_VERSION_1_3;

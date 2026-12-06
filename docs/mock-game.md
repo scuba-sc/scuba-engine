@@ -219,12 +219,14 @@ specified zone; `camera:true` also moves the camera to player eye height in the
 world frame. Camera movement is otherwise independent of the player.
 
 The default `all` profile enables registered capabilities with `defaultOn` set.
-`game.actor_stats.write` (when compiled in) and `game.loadout.outfit` are off
-until explicitly enabled. Enabling outfits also enables `game.loadout.async`;
-disabling async turns off outfits. `game_pack` uses the `gamePack` flags in
-`mock_game.cpp` as a **header-derived testing profile**, not a claim about live
-engine readiness. `none` disables all registered capabilities. These profiles
-only change entries in `kCaps`; they do not guarantee every member is usable.
+`game.actor_stats.write` (when compiled in) is off until explicitly enabled.
+On Core with loadout 1.3, setting `game.loadout.outfit` to true publishes
+both `game.loadout.outfit` and `game.loadout.async` as ready. Until then neither
+name appears in the mock capability list; legacy loadout jobs still work.
+Disabling either capability or applying any profile opts out of outfits.
+`game_pack` uses the `gamePack` flags in `mock_game.cpp` as a **header-derived
+testing profile**, not a claim about live engine readiness. `none` disables
+all registered capabilities. Profiles do not guarantee every member is usable.
 Boolean/string
 legacy services retain their own ABI return conventions.
 
