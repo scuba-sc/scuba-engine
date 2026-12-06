@@ -37,10 +37,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.10'
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
         with:
           arch: x64
+      - name: Install Lua 5.4
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lua5.4
+      - name: Build Lua 5.4
+        if: runner.os == 'Windows'
+        run: python tools/build_ci_lua.py "$RUNNER_TEMP/lua54"
+      - name: Test offline Lua and cooperative shutdown gates
+        run: |
+          python -B -m unittest discover -s tests -p test_build_ci_lua.py
+          python -B -m unittest discover -s tests -p test_coordinated_ci_inventory.py
+          python -B -m unittest discover -s tests -p test_compare_udp_bounds.py
       - name: Download and verify the published core host-source kit
         run: |
           mkdir -p sdk-artifacts
@@ -51,20 +66,24 @@ jobs:
             sdk-artifacts/sco-sdk-host-source-sc-2.4.0.zip "$CORE_KIT_SHA256" "$CORE_COMMIT"
       - name: Configure checked lifecycle profile
         run: |
-          cmake_args=(-DSCUBA_CORE_LIFECYCLE_CANDIDATE=ON \
+          cmake_args=(-DSCUBA_CORE_LIFECYCLE_CANDIDATE=ON -DSCUBA_REQUIRE_GENERATED_LUA=ON \
             "-DSCUBA_CORE_LIFECYCLE_SOURCE_COMMIT=$CORE_COMMIT" \
             "-DSCUBA_CORE_LIFECYCLE_ARCHIVE_SHA256=$CORE_KIT_SHA256" \
             "-DSCUBA_SDK_ARCHIVE_DIR=$GITHUB_WORKSPACE/sdk-artifacts" \
             "-DSCUBA_SDK_HOST_SOURCE_SHA256=$CORE_KIT_SHA256")
           if [ "$RUNNER_OS" = "Windows" ]; then
-            cmake -S . -B build-kernel-lifecycle -A x64 "${cmake_args[@]}"
+            cmake -S . -B build-kernel-lifecycle -A x64 "${cmake_args[@]}" \
+              "-DSCUBA_LUA_EXECUTABLE:FILEPATH=$RUNNER_TEMP/lua54/lua54.exe"
           else
             cmake -S . -B build-kernel-lifecycle -DCMAKE_BUILD_TYPE=Release "${cmake_args[@]}"
           fi
       - name: Build host and engine
         run: cmake --build build-kernel-lifecycle --config Release --parallel
       - name: Run lifecycle, host, and engine tests
-        run: ctest --test-dir build-kernel-lifecycle -C Release --output-on-failure --output-junit ctest.xml
+        run: |
+          ctest --test-dir build-kernel-lifecycle -C Release --show-only=json-v1 > ctest-inventory.json
+          python tools/check_coordinated_ci_inventory.py ctest-inventory.json "${RUNNER_OS,,}"
+          ctest --test-dir build-kernel-lifecycle -C Release --no-tests=error --output-on-failure --output-junit ctest.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
