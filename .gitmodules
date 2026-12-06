@@ -1,0 +1,4 @@
+[submodule "external/sco-core"]
+	path = external/sco-core
+	url = https://github.com/scuba-sc/sco-core.git
+	branch = main
