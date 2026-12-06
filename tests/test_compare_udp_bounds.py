@@ -82,6 +82,21 @@ class MetadataTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 harness.validate_inputs(inputs)
 
+    def test_selects_the_configured_source_built_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp)
+            subtree = build / '_sdk' / ('c' * 40)
+            subtree.mkdir(parents=True)
+            archive = subtree / 'sco-sdk-host-source-sc-2.5.0-dev.3.zip'
+            compat = dict(COMPAT, core_sdk_version='2.5.0-dev.3')
+            with zipfile.ZipFile(archive, 'w') as z:
+                z.writestr(f'{archive.stem}/COMPATIBILITY.json', json.dumps(compat))
+            (build / 'CMakeCache.txt').write_text(f'SCUBA_HOST_SDK_ARCHIVE:INTERNAL={archive.as_posix()}\n')
+            binary = build / 'fixture'
+            binary.write_text('synthetic binary')
+            (build / 'scuba-hostd').write_text('synthetic host')
+            self.assertEqual(harness.identify(build, binary)['sdk_compatibility'], compat)
+
 
 @unittest.skipUnless(os.name == 'posix', 'process groups require POSIX')
 class HarnessTests(unittest.TestCase):

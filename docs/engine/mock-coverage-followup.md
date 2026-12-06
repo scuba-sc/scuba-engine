@@ -46,13 +46,10 @@ set; `host-source-sc` includes `core-source` and omits this example. The archive
 contents match those declarations. This establishes profile selection, not an
 intent to deny consumer support or proof of a native provider.
 
-The existing local `SCUBA_ACTOR_STATS_SDK_DIR` override also accepts the extracted
-combined SDK: its public headers and `examples/actor_stats_probe` are present.
-The new fixture test checks both archive hashes, complete checksum inventories,
-compatibility/source coordinates, matching public header bytes, and extracted
-probe source/ini before the override is used. It rejects an incorrect expected
-source; an additional wrong-archive input was rejected by the hash gate. No
-example code was copied into the engine and no private core checkout is used.
+The historical actor-stats override consumed the extracted combined SDK. The
+fixture test verified both archives and extracted probe before using the override.
+The source-build workflow now checks the headers and combined kit probe against
+the selected Core checkout, without a separate header source.
 
 Enabling the previously omitted mock_actor_stats test uncovered a stale test:
 ID 10 was expected to be invalid, but IDs 10–29 are SDK 1.1 read-only vocabulary.
@@ -69,29 +66,17 @@ refusal, authoritative/local-only/discarded modes, and copied readback. These
 tests establish working mock behavior, beyond the earlier static requirements
 report. They do not establish game values, native actor lifetime or real writes.
 
-## Reproduce
+## Reproduce on the current build
 
-After verifying/extracting the archives as in the prior rehearsal:
-
-```sh
-. /workspace/.cloud-setup/activate.sh
-python tests/test_actor_stats_fixture.py \
-  --host-archive /workspace/engine-core-main-kit-bf56/sco-sdk-host-source-sc-2.4.0.zip \
-  --plugin-archive /workspace/engine-core-main-kit-bf56/sco-sdk-2.4.0.zip \
-  --plugin-root /workspace/engine-main-plugin-sdk-bf56/sco-sdk-2.4.0 \
-  --source bf56d2879393b2b5a603256347fc1d3cf9a1a751
-SCUBA_DEV_SDK_ARCHIVE_DIR=/workspace/engine-core-main-kit-bf56 \
-  cmake --preset core-main-bf56-rehearsal -B build-mock-coverage-core-main \
-  -DSCUBA_ACTOR_STATS_SDK_DIR=/workspace/engine-main-plugin-sdk-bf56/sco-sdk-2.4.0
-cmake --build build-mock-coverage-core-main --parallel 4
-ctest --test-dir build-mock-coverage-core-main --output-on-failure
-```
+Build the engine with its pinned Core submodule. Run `mock_actor_stats` when
+the selected host-source kit contains the probe. The SDK rehearsal checks the
+probe packaged for plugin developers using the combined kit built from the same
+source checkout.
 
 The first full run was **85/86**, with the stale stat-ID expectation as its only
 failure; its log/XML is retained separately. After the test correction, the
 focused actor-stats case passed. Final full-suite evidence is recorded in the
-follow-up receipt. The host-source-only configuration still omits this fixture;
-the explicit matching plugin archive closes coverage for this composed profile.
+follow-up receipt. That historical host-source-only configuration omitted the probe.
 
 Remaining gates from e031 remain separate: the full SDK installed-header audit's
 OS symlink issue, exact-batch Windows validation, and native/game qualification.

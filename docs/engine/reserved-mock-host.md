@@ -18,30 +18,20 @@ at `349911d37a2fe5bb4acbafc972615578b9da82a0`; core #317 published the stable
 SDK from `6106fa3639cbcc28f78a1ded8de2707de019f4d3`. The published host-source
 archive has SHA-256
 `a0aaaba07e3d4eb0d8c264912cd6f2ab23f0d237a99fa07816005790a76efc4c` and 986
-members. The stable package is the current engine default; the following command
-reproduces the earlier candidate-specific reserved-host receipt. This historical
-reserved-host rehearsal uses the earlier exact source and is separate from the
-checked lifecycle integration documented in
-[`core-lifecycle-candidate.md`](core-lifecycle-candidate.md). Build this
-reserved-host rehearsal from its PR branch:
+members. These hashes describe historical receipts, not the current build inputs.
+The current curated workflow builds Core from the same source checkout as the
+[checked lifecycle integration](core-lifecycle-candidate.md):
 
 ```sh
-cmake -S . -B build-curated -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DSCUBA_RESERVED_MOCK_HOST_ONLY=ON \
-  -DSCUBA_RESERVED_CORE_COMMIT=44ffd1290e261e12684b38ac862ec0c4f08921df \
-  -DSCUBA_SDK_ARCHIVE_DIR=/path/to/verified-candidate-archives \
-  -DSCUBA_SDK_HOST_SOURCE_SHA256=799511bfa08a7bf77a46fcf8262d3cac4a5f0e6a0ef04a28f53e6e624c01e8a0
+cmake -S . -B build-curated -G Ninja -DCMAKE_BUILD_TYPE=Release -DSCUBA_RESERVED_MOCK_HOST_ONLY=ON
 cmake --build build-curated
 ctest --test-dir build-curated --output-on-failure --output-junit ctest.xml
 ```
 
-Configure verifies the archive digest, complete member checksum inventory and
-embedded source commits before extracting and compiling it. The curated target
-links one executable-resident `sco_authority` and the engine's JSON/Registry
-sources. The legacy app, scanner, plugin loader, native providers and network
-server are absent from its link graph. Default engine builds use the published
-2.4.0 profile and checked lifecycle integration; this separate opt-in does not
-disable existing tests or features.
+The curated target links one executable-resident `sco_authority` and the engine's
+JSON/Registry sources. The legacy app, scanner, plugin loader, native providers and
+network server are absent from its link graph. The host reports the source commit
+of the Core checkout selected for the build.
 
 Example stdin session:
 

@@ -2,11 +2,8 @@
 
 This inventory separates source modules, shipped defaults, SDK contracts, and live provider
 availability. Its source audit is dated 2026-10-29: scuba-engine `56f5085`, sc-offline `96686b9`,
-sc-mp `6308ed3`, and sco-core `0c977d3`. The engine now consumes the published SDK 2.4.0 release:
-the plugin package `sco-sdk-2.4.0.zip` has SHA-256
-`0df4995624e9b094d24e9c5534b1ea7357f517c83a0a8c8ed6ad7d4d475afcbc`, and the host-source package
-has SHA-256 `a0aaaba07e3d4eb0d8c264912cd6f2ab23f0d237a99fa07816005790a76efc4c`, from core source
-`6106fa3639cbcc28f78a1ded8de2707de019f4d3`.
+sc-mp `6308ed3`, and sco-core `0c977d3`. Current development builds package both SDK kits
+from the same Core checkout; see the [engine build instructions](../../README.md#build-scuba-hostd).
 
 ## Inventory
 
@@ -31,17 +28,13 @@ product DLL platform; the checked Linux build is a synthetic host/module run.
 The engine ships an SDK `actor_stats_probe` example when the pinned kit has it. It is a test
 fixture, not a first-party product plugin.
 
-### Build the plugins with the published plugin SDK only
+### Build the plugins with the plugin SDK only
 
-To compile the four first-party modules without the host-source SDK kit, extract the published
-`sco-sdk-2.4.0.zip` from the
-[`sdk-v2.4.0` sco-core release](https://github.com/scuba-sc/sco-core/releases/tag/sdk-v2.4.0)
-and point `SCUBA_PLUGIN_SDK_ROOT` at the extracted `sco-sdk-2.4.0` directory:
+With `SCUBA_BUILD_TESTS=OFF`, CMake packages the `legacy` development profile from the
+selected Core checkout and builds the four plugins and standalone checker without the host.
 
 ```sh
-cmake -S plugins -B build-plugin-sdk \
-  -DSCUBA_PLUGIN_SDK_ROOT=/path/to/sco-sdk-2.4.0 \
-  -DSCUBA_BUILD_TESTS=OFF
+cmake -S plugins -B build-plugin-sdk -DSCUBA_BUILD_TESTS=OFF
 cmake --build build-plugin-sdk --target scuba_plugins sco-plugin-check
 for plugin in mp_chat org_social diegetic_asop diegetic_shop_inv; do
   build-plugin-sdk/sco-plugin-check "build-plugin-sdk/runtime/$plugin"
@@ -53,27 +46,17 @@ For a Visual Studio generator, configure with `-A x64`, add `--config Release` t
 and use `build-plugin-sdk/Release/sco-plugin-check.exe` for the checker commands. The staged
 plugin folders remain under `build-plugin-sdk/runtime`.
 
-For the published archive, verify SHA-256
-`0df4995624e9b094d24e9c5534b1ea7357f517c83a0a8c8ed6ad7d4d475afcbc` before extraction. CMake
-checks the supplied directory's SDK version and required file layout; it does not verify archive
-provenance, and `VERSION` alone cannot distinguish release candidates. The published package
-contains plugin headers, CMake helpers, and `sco-plugin-check`, but not `sco_app` or
-`sco-host-sim`. This mode therefore supports plugin builds and checker runs only; configure fails
-clearly if `SCUBA_BUILD_TESTS` is enabled. Omit `SCUBA_PLUGIN_SDK_ROOT` to retain the default
-host-source kit build and its host tests.
+The kit contains plugin headers, CMake helpers, and `sco-plugin-check`, but not `sco_app` or
+`sco-host-sim`. To run the host tests, configure without `SCUBA_BUILD_TESTS=OFF`. To qualify a
+separately produced archive, `SCUBA_PLUGIN_SDK_ROOT` can select its extracted directory for
+the standalone plugin-only build. Release provenance verification is a separate manual step.
 
-The normal root CTest suite includes checks that reject unsupported plugin-SDK-only configurations.
-The positive archive consumer and its archive-preservation regression are opt-in: configure with
-`-DSCUBA_TEST_PLUGIN_SDK_CONSUMER=ON` and set `SCUBA_PLUGIN_SDK_ARCHIVE_PATH` to a local release zip for
-offline runs. If no path is set, CTest downloads the published asset and checks the same SHA-256 before
-extracting it. The consumer configures the standalone plugin project with tests off, builds the
-four modules and checker, then checks each module with full and short tables. Run both opt-in tests
-with `ctest --test-dir build -L plugin-sdk-integration --output-on-failure`.
-For a Visual Studio generator, add `-C Release` to that CTest command.
-
-The separate [core-main SDK rehearsal](core-main-sdk-rehearsal.md) records an unpublished,
-source-pinned development kit. Its `tests/sdk_archive_plugins` consumer is a separate test of
-that historical archive; it does not exercise this standalone `cmake -S plugins` entrypoint.
+The root CTest suite checks that unsupported plugin-SDK-only combinations fail at configure.
+Enable `-DSCUBA_TEST_PLUGIN_SDK_CONSUMER=ON` to also build the source-built plugin kit and run
+the standalone checker in both table modes on each module. Run it with
+`ctest --test-dir build -L plugin-sdk-integration --output-on-failure` (add `-C Release` for
+Visual Studio). The SDK rehearsal separately checks extracted package contents and compiler
+dependencies; neither check runs the game.
 
 ### sc-offline
 

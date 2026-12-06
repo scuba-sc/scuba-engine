@@ -1,9 +1,9 @@
-# Selects the public, plugin-only SDK from an already extracted package root.
-# Unlike ScubaSdk.cmake, this module does not add the sco-core host implementation.
+# The plugin kit does not add the sco-core host implementation.
 include_guard(GLOBAL)
 
 if(NOT SCUBA_PLUGIN_SDK_ROOT)
-  message(FATAL_ERROR "Set SCUBA_PLUGIN_SDK_ROOT to the extracted sco-sdk-2.4.0 directory")
+  include("${CMAKE_CURRENT_LIST_DIR}/ScubaCoreSource.cmake")
+  scuba_core_kit(legacy sco-sdk SCUBA_PLUGIN_SDK_ROOT)
 endif()
 
 get_filename_component(_scuba_plugin_sdk_root "${SCUBA_PLUGIN_SDK_ROOT}" ABSOLUTE)
@@ -14,12 +14,7 @@ endif()
 if(NOT EXISTS "${_scuba_plugin_sdk_root}/VERSION")
   message(FATAL_ERROR "SCUBA_PLUGIN_SDK_ROOT is not an extracted sco SDK: missing VERSION")
 endif()
-file(READ "${_scuba_plugin_sdk_root}/VERSION" _scuba_plugin_sdk_version)
-string(STRIP "${_scuba_plugin_sdk_version}" _scuba_plugin_sdk_version)
-if(NOT _scuba_plugin_sdk_version STREQUAL "2.4.0")
-  message(FATAL_ERROR
-    "SCUBA_PLUGIN_SDK_ROOT must be sco-sdk-2.4.0; found '${_scuba_plugin_sdk_version}'")
-endif()
+file(STRINGS "${_scuba_plugin_sdk_root}/VERSION" SCUBA_SDK_VERSION LIMIT_COUNT 1)
 
 set(SCUBA_PLUGIN_SDK_CMAKE_FILE "${_scuba_plugin_sdk_root}/cmake/sco-plugin.cmake")
 set(SCUBA_PLUGIN_SDK_INCLUDE_DIR "${_scuba_plugin_sdk_root}/include")

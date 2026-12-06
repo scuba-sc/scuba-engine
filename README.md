@@ -44,6 +44,7 @@ textures yet), CPU picking.
 ## Build scuba-hostd
 
 ```sh
+git submodule update --init
 cmake -S . -B build
 cmake --build build
 ctest --test-dir build --output-on-failure
@@ -51,17 +52,26 @@ ctest --test-dir build --output-on-failure
 
 Build and CTest before running studio tests: Asset Lab's loader tests consume synthetic files generated at `build/tests/assets-fixtures`. If using another build directory, generate its fixtures and copy them to that location before `npm test`.
 
-Configure downloads the published sco-core [`sdk-v2.4.0`](https://github.com/scuba-sc/sco-core/releases/tag/sdk-v2.4.0) host-source kit, checks SHA-256 `a0aaaba07e3d4eb0d8c264912cd6f2ab23f0d237a99fa07816005790a76efc4c` and source commit `6106fa3639cbcc28f78a1ded8de2707de019f4d3`, then builds it under `build/_sdk/`. A mismatched archive stops configure. A fresh root build enables checked startup/shutdown handling for this pinned SDK. Existing build trees retain cached `SCUBA_SDK_*` values and lifecycle options; use a fresh tree when moving from RC2. To build offline from a local copy of the release assets:
+Configure packages the `host-source-sc` development kit from the clean `external/sco-core`
+checkout and stages it under `build/_sdk/`. The submodule commit is the sole Core pin. The
+build reads the SDK version from Core and does not download a published SDK asset.
+
+Use `-DSCO_CORE_DIR=/path/to/sco-core` or set the `SCO_CORE_DIR` environment variable to build
+against another clean checkout. The CMake option takes precedence. To update the submodule:
 
 ```sh
-cmake -S . -B build -DSCUBA_SDK_ARCHIVE_DIR=/path/to/sdk-v2.4.0-assets
+python tools/update_core.py                       # Core origin/main
+python tools/update_core.py --rev <commit-or-branch>
 ```
 
-On Windows add `-A x64` to the configure and `--config Release` / `-C Release` to build and ctest.
-The separate [core-main SDK rehearsal](docs/engine/core-main-sdk-rehearsal.md) uses an unpublished
-development profile with its own source and archive hash; it is not release evidence.
-For a plugin-only build from the published SDK archive, see
-[Build the plugins with the published plugin SDK only](docs/engine/plugin-integration.md#build-the-plugins-with-the-published-plugin-sdk-only).
+Review and commit the new gitlink. CMake regenerates the SDK and derived build files on configure.
+Checked startup/shutdown is the default; use a separate build directory with
+`-DSCUBA_CORE_LIFECYCLE_CANDIDATE=OFF` only to exercise the unchecked path.
+CI exercises the pinned checkout. The scheduled or manually dispatched `core-main` job is
+an early warning for the tip of Core main, not a release gate.
+
+On Windows add `-A x64` to configure and `--config Release` / `-C Release` to build and CTest.
+For a build without the host, see [Build the plugins with the plugin SDK only](docs/engine/plugin-integration.md#build-the-plugins-with-the-plugin-sdk-only).
 
 ## Build the studio
 
@@ -91,4 +101,4 @@ The bridge is unauthenticated and loopback-only by default; it refuses foreign `
 
 ## Limits
 
-The `game.*` services are deterministic mock models, not the game's native adapters: they provide no real physics, entitlement, authenticated game networking, or proprietary catalogs. A shop purchase only debits synthetic balance; it grants no inventory. `game.asop` and `game.contracts` return fixed synthetic values; the game pack holds their capabilities off until an in-game run confirms them. Mock tests do not establish real native service support or gameplay. C# and Lua generation support only the published builder subset; native folder export supports C/C++ only. C# requires a separate dotnet environment; CI is its first compile opportunity. Linux/GCC and Windows/MSVC are the supported native runtime build paths and are validated separately in CI. The pinned sco-core 2.4.0 host kit does not compile with Apple's libc++ because `std::atomic<std::shared_ptr<T>>` is not implemented there; macOS is not a supported native runtime target. Browser Studio use and standalone portable developer tools remain separate from that runtime support statement.
+The `game.*` services are deterministic mock models, not the game's native adapters: they provide no real physics, entitlement, authenticated game networking, or proprietary catalogs. A shop purchase only debits synthetic balance; it grants no inventory. `game.asop` and `game.contracts` return fixed synthetic values. Mock tests do not establish real native service support or gameplay. C# and Lua generation support a subset of PanelBuilder; native folder export supports C/C++ only. C# requires a separate dotnet environment. Linux/GCC and Windows/MSVC are the supported native runtime build paths and are validated separately in CI. macOS is not a supported native runtime target. Browser Studio and portable developer tools are separate from that runtime support statement.

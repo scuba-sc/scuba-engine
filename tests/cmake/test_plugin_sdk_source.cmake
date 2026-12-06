@@ -2,8 +2,6 @@ if(NOT DEFINED PROJECT_SOURCE_DIR OR NOT DEFINED TEST_BINARY_DIR OR NOT DEFINED 
   message(FATAL_ERROR "PROJECT_SOURCE_DIR, TEST_BINARY_DIR, and GENERATOR are required")
 endif()
 
-set(_archive_url "https://github.com/scuba-sc/sco-core/releases/download/sdk-v2.4.0/sco-sdk-2.4.0.zip")
-set(_archive_sha256 "0df4995624e9b094d24e9c5534b1ea7357f517c83a0a8c8ed6ad7d4d475afcbc")
 get_filename_component(_test_binary_dir "${TEST_BINARY_DIR}" ABSOLUTE)
 file(MAKE_DIRECTORY "${_test_binary_dir}")
 file(REAL_PATH "${_test_binary_dir}" _test_binary_dir)
@@ -12,69 +10,13 @@ if(IS_SYMLINK "${_work_root}")
   message(FATAL_ERROR "CTest scratch directory must not be a symlink: ${_work_root}")
 endif()
 
-function(_require_archive_outside_work candidate description)
-  file(RELATIVE_PATH _relative_to_work "${_work_root}" "${candidate}")
-  if(_relative_to_work STREQUAL "" OR _relative_to_work STREQUAL "." OR
-     (NOT IS_ABSOLUTE "${_relative_to_work}" AND
-      NOT _relative_to_work MATCHES "^\\.\\.(/|$)"))
-    message(FATAL_ERROR
-      "SCUBA_PLUGIN_SDK_ARCHIVE_PATH ${description} must not be inside the CTest scratch directory ${_work_root}")
-  endif()
-endfunction()
-
-if(DEFINED ARCHIVE_PATH AND NOT ARCHIVE_PATH STREQUAL "")
-  if(NOT EXISTS "${ARCHIVE_PATH}")
-    message(FATAL_ERROR "SCUBA_PLUGIN_SDK_ARCHIVE_PATH does not exist: ${ARCHIVE_PATH}")
-  endif()
-  get_filename_component(_archive_input "${ARCHIVE_PATH}" ABSOLUTE)
-  _require_archive_outside_work("${_archive_input}" "input path")
-  # Resolve directory aliases while retaining the final basename before resolving a final
-  # symlink; otherwise an in-scratch link to an external target would evade the overlap check.
-  get_filename_component(_archive_input_parent "${_archive_input}" DIRECTORY)
-  get_filename_component(_archive_input_name "${_archive_input}" NAME)
-  file(REAL_PATH "${_archive_input_parent}" _archive_input_parent_real)
-  set(_archive_input_canonical "${_archive_input_parent_real}/${_archive_input_name}")
-  _require_archive_outside_work("${_archive_input_canonical}" "input path after resolving parent aliases")
-  file(REAL_PATH "${_archive_input}" _archive)
-  _require_archive_outside_work("${_archive}" "resolved target")
-else()
-  set(_archive "${_work_root}/sco-sdk-2.4.0.zip")
-endif()
-
 file(REMOVE_RECURSE "${_work_root}")
-file(MAKE_DIRECTORY "${_work_root}")
-if(NOT DEFINED ARCHIVE_PATH OR ARCHIVE_PATH STREQUAL "")
-  file(DOWNLOAD "${_archive_url}" "${_archive}"
-    EXPECTED_HASH "SHA256=${_archive_sha256}"
-    TLS_VERIFY ON TIMEOUT 120 INACTIVITY_TIMEOUT 30 STATUS _download_status)
-  list(GET _download_status 0 _download_code)
-  if(NOT _download_code EQUAL 0)
-    file(REMOVE "${_archive}")
-    message(FATAL_ERROR "Could not download the pinned plugin SDK archive: ${_download_status}")
-  endif()
-endif()
-
-file(SHA256 "${_archive}" _observed_sha256)
-if(NOT _observed_sha256 STREQUAL _archive_sha256)
-  message(FATAL_ERROR
-    "Plugin SDK archive SHA-256 mismatch: got ${_observed_sha256}, expected ${_archive_sha256}")
-endif()
-message(STATUS "Verified published plugin SDK archive SHA-256 ${_observed_sha256}")
-
-set(_sdk_extract_dir "${_work_root}/sdk")
-file(MAKE_DIRECTORY "${_sdk_extract_dir}")
-file(ARCHIVE_EXTRACT INPUT "${_archive}" DESTINATION "${_sdk_extract_dir}")
-set(_sdk_root "${_sdk_extract_dir}/sco-sdk-2.4.0")
-if(NOT EXISTS "${_sdk_root}/VERSION")
-  message(FATAL_ERROR "Pinned plugin SDK archive did not contain sco-sdk-2.4.0/VERSION")
-endif()
-
 set(_plugin_build "${_work_root}/plugin-build")
 set(_configure_args
   -S "${PROJECT_SOURCE_DIR}/plugins"
   -B "${_plugin_build}"
   -G "${GENERATOR}"
-  "-DSCUBA_PLUGIN_SDK_ROOT=${_sdk_root}"
+  "-DSCO_CORE_DIR=${SCO_CORE_DIR}"
   -DSCUBA_BUILD_TESTS=OFF)
 if(DEFINED PLATFORM)
   list(APPEND _configure_args -A "${PLATFORM}")

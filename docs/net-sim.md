@@ -24,10 +24,8 @@ cd ..
 ./build/scuba-hostd --studio studio/dist
 ```
 
-The foundation downloads the published `sdk-v2.4.0` host-source kit (source
-commit `6106fa3639cbcc28f78a1ded8de2707de019f4d3`) and verifies its pinned
-SHA-256. For offline work, set `SCUBA_SDK_ARCHIVE_DIR` at configure
-time to a directory containing the release archive; the same hash check applies.
+CMake builds its host-source kit from the Core submodule or a clean checkout selected
+by `SCO_CORE_DIR`.
 
 Open the studio and select **NetSandbox**. Select a peer count and choose
 **Start sandbox**. The default synthetic chat plugin publishes a widget panel

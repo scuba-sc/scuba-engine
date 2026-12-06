@@ -261,7 +261,7 @@ void InventoryAndGameRulesTests() {
 void MetadataTests(sco_plugin* self) {
     const auto* input = Query<sc_input_v1>(SC_INPUT_SERVICE_NAME, SC_INPUT_SERVICE_VERSION);
     uint32_t count = 0;
-    CHECK(input->count(self, &count) == SCO_OK && count == SC_INPUT_ACTION_COUNT && count == 1297);
+    CHECK(input->count(self, &count) == SCO_OK && count == SC_INPUT_ACTION_COUNT);
     for (uint32_t id = 1; id <= count; ++id) {
         sc_input_action_info byId{};
         byId.size = sizeof(byId);

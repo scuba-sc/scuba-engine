@@ -1,13 +1,3 @@
-set(SCUBA_RESERVED_CORE_COMMIT "" CACHE STRING "Exact candidate core source commit")
-if(NOT SCUBA_RESERVED_CORE_COMMIT MATCHES "^[0-9a-f]+$" OR
-   NOT SCUBA_SDK_ARCHIVE_DIR OR NOT SCUBA_SDK_HOST_SOURCE_SHA256)
-  message(FATAL_ERROR "Curated host needs exact core commit, local host-source kit directory and SHA256")
-endif()
-execute_process(COMMAND "${Python3_EXECUTABLE}"
-  "${PROJECT_SOURCE_DIR}/tools/curated_mock_host/verify_archive.py"
-  "${SCUBA_SDK_ARCHIVE_DIR}/sco-sdk-host-source-sc-2.4.0.zip"
-  "${SCUBA_SDK_HOST_SOURCE_SHA256}" "${SCUBA_RESERVED_CORE_COMMIT}"
-  COMMAND_ERROR_IS_FATAL ANY)
 include("${PROJECT_SOURCE_DIR}/cmake/ScubaSdk.cmake")
 
 function(scuba_curated_target name entry)
@@ -23,7 +13,7 @@ function(scuba_curated_target name entry)
   else()
     target_link_libraries(${name} PRIVATE sco_authority)
   endif()
-  target_compile_definitions(${name} PRIVATE SCUBA_RESERVED_CORE_COMMIT="${SCUBA_RESERVED_CORE_COMMIT}")
+  target_compile_definitions(${name} PRIVATE SCUBA_RESERVED_CORE_COMMIT="${SCUBA_CORE_COMMIT}")
   if(MSVC)
     target_compile_options(${name} PRIVATE /W4 /WX /utf-8)
   else()

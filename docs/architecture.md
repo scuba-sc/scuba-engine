@@ -35,8 +35,8 @@ integration neither invents that endpoint nor transports positions through logs 
 
 ```
 CMakeLists.txt              top level; C++20; options SCUBA_BUILD_TESTS, SCUBA_WERROR
-cmake/ScubaSdk.cmake        download (or SCUBA_SDK_ARCHIVE_DIR copy), SHA-256 check, extract,
-                            add_subdirectory of the kit into build/_sdk/
+cmake/ScubaSdk.cmake        package and extract the Core host-source kit under build/_sdk/,
+                            then add it as a CMake subdirectory
 src/hostd/
   sha1.*, base64.*          primitives for the WebSocket handshake (own code, no vendored deps)
   json.*                    small JSON value, parser, serializer

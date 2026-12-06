@@ -1,0 +1,55 @@
+# Resolve the one sco-core checkout and stage private SDK kits from its packager.
+include_guard(GLOBAL)
+find_package(Git REQUIRED)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+set(SCO_CORE_DIR "" CACHE PATH "Override the scuba-engine external/sco-core submodule")
+if(SCO_CORE_DIR)
+  set(_scuba_core_path "${SCO_CORE_DIR}")
+elseif(DEFINED ENV{SCO_CORE_DIR} AND NOT "$ENV{SCO_CORE_DIR}" STREQUAL "")
+  set(_scuba_core_path "$ENV{SCO_CORE_DIR}")
+else()
+  set(_scuba_core_path "${CMAKE_CURRENT_LIST_DIR}/../external/sco-core")
+endif()
+get_filename_component(SCUBA_CORE_SOURCE_DIR "${_scuba_core_path}" ABSOLUTE BASE_DIR "${CMAKE_SOURCE_DIR}")
+if(NOT EXISTS "${SCUBA_CORE_SOURCE_DIR}/sdk/package.py")
+  message(FATAL_ERROR "No sco-core checkout at ${SCUBA_CORE_SOURCE_DIR}. Run git submodule update --init or set SCO_CORE_DIR.")
+endif()
+
+function(scuba_core_git output)
+  execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${SCUBA_CORE_SOURCE_DIR}" ${ARGN}
+    OUTPUT_VARIABLE value OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+  set(${output} "${value}" PARENT_SCOPE)
+endfunction()
+
+scuba_core_git(SCUBA_CORE_COMMIT rev-parse HEAD)
+scuba_core_git(_scuba_git_head rev-parse --path-format=absolute --git-path HEAD)
+scuba_core_git(_scuba_git_refs rev-parse --path-format=absolute --git-path logs/HEAD)
+scuba_core_git(_scuba_core_changes status --porcelain)
+if(NOT _scuba_core_changes STREQUAL "")
+  message(FATAL_ERROR "The sco-core development packager requires a clean checkout: ${SCUBA_CORE_SOURCE_DIR}")
+endif()
+file(STRINGS "${SCUBA_CORE_SOURCE_DIR}/sdk/VERSION" SCUBA_CORE_VERSION LIMIT_COUNT 1)
+file(STRINGS "${SCUBA_CORE_SOURCE_DIR}/sdk/DEVELOPMENT_VERSION" SCUBA_SDK_VERSION LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  "${_scuba_git_head}" "${_scuba_git_refs}"
+  "${SCUBA_CORE_SOURCE_DIR}/sdk/VERSION" "${SCUBA_CORE_SOURCE_DIR}/sdk/DEVELOPMENT_VERSION"
+  "${SCUBA_CORE_SOURCE_DIR}/include/sco_api.h")
+
+function(scuba_core_kit profile stem output)
+  set(parent "${CMAKE_BINARY_DIR}/_sdk/${SCUBA_CORE_COMMIT}")
+  set(name "${stem}-${SCUBA_SDK_VERSION}")
+  set(archive "${parent}/${name}.zip")
+  set(root "${parent}/${name}")
+  if(NOT EXISTS "${archive}" OR NOT EXISTS "${root}/include/sco_api.h")
+    message(STATUS "sco-core ${SCUBA_CORE_VERSION} @ ${SCUBA_CORE_COMMIT}: packaging ${profile} ${SCUBA_SDK_VERSION}")
+    execute_process(COMMAND "${Python3_EXECUTABLE}" "${SCUBA_CORE_SOURCE_DIR}/sdk/package.py"
+      --development --profile "${profile}" --out "${parent}" COMMAND_ERROR_IS_FATAL ANY)
+    file(REMOVE_RECURSE "${root}")
+    file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${parent}")
+    if(NOT EXISTS "${root}/include/sco_api.h")
+      message(FATAL_ERROR "sco-core ${profile} kit did not contain its public headers: ${archive}")
+    endif()
+  endif()
+  set(${output} "${root}" PARENT_SCOPE)
+endfunction()
