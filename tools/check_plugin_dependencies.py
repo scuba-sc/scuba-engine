@@ -110,6 +110,9 @@ def validate_evidence(commands_text, dependencies, workspace, sdk, build):
     targets = (*PLUGINS, CHECKER)
     cmake_objects = 'cmakefiles' if ntpath.splitdrive(build)[0] else 'CMakeFiles'
     object_root = f'{build.rstrip("/")}/{cmake_objects}/'
+    # Some Ninja versions record link depfiles as well as compiler depfiles.
+    link_outputs = {f'{build}/runtime/{name}/{name}.dll' for name in PLUGINS}
+    link_outputs.update((f'{build}/{CHECKER}', f'{build}/{CHECKER}.exe'))
 
     def check_input(target, path, kind):
         if within(path, sdk):
@@ -170,20 +173,21 @@ def validate_evidence(commands_text, dependencies, workspace, sdk, build):
             if remaining:
                 raise ValueError(f'{target}: missing actual compiler dependencies')
             output = resolve(match[1], build)
-            if output not in outputs:
+            if output not in outputs and output not in link_outputs:
                 raise ValueError(f'unexpected Ninja dependency output: {output}')
             if output in seen:
                 raise ValueError(f'duplicate Ninja dependency record: {output}')
             seen.add(output)
-            target = outputs[output]
+            target = outputs.get(output)
             remaining = int(match[2])
-            if not remaining:
+            if target and not remaining:
                 raise ValueError(f'{target}: missing actual compiler dependencies')
         elif line.startswith('    ') and remaining:
-            path = resolve(line[4:], build)
-            check_input(target, path, 'compiler dependency')
-            if path.startswith(sdk_include) and path.lower().endswith(('.h', '.hpp', '.hh', '.hxx')):
-                sdk_headers.add(target)
+            if target:
+                path = resolve(line[4:], build)
+                check_input(target, path, 'compiler dependency')
+                if path.startswith(sdk_include) and path.lower().endswith(('.h', '.hpp', '.hh', '.hxx')):
+                    sdk_headers.add(target)
             remaining -= 1
         else:
             raise ValueError(f'invalid or stale Ninja dependency evidence: {line}')

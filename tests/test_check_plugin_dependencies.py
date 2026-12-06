@@ -184,6 +184,14 @@ class ConsumerEvidence(unittest.TestCase):
             with self.subTest(tail=tail), self.assertRaisesRegex(ValueError, error):
                 self.check(complete + tail)
 
+    def test_link_depfiles_do_not_stand_in_for_compile_records(self):
+        link = 'runtime/mp_chat/mp_chat.dll'
+        self.records[link] = ['CMakeFiles/mp_chat.dir/mp_chat.c.obj']
+        self.check()
+        del self.records[self.commands[0]['output']]
+        with self.assertRaisesRegex(ValueError, 'missing Ninja dependency records'):
+            self.check()
+
     def test_cli_reads_build_database_and_requested_ninja_file(self):
         with tempfile.TemporaryDirectory() as temporary:
             workspace = Path(temporary).resolve()
