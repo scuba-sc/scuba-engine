@@ -44,7 +44,7 @@ textures yet), CPU picking.
 ## Build scuba-hostd
 
 ```sh
-git submodule update --init
+git -c core.autocrlf=false submodule update --init
 cmake -S . -B build
 cmake --build build
 ctest --test-dir build --output-on-failure
