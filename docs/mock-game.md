@@ -137,7 +137,7 @@ Versions are query-service arguments; the table's first field is its full size.
 | `game.input` | `SC_INPUT_SERVICE_VERSION` | `input.cpp` | Static action declaration registry |
 | `game.inventory` | 1.2 | `inventory.cpp` | Synthetic player snapshot; layout snapshot refused |
 | `game.inventory.contents` | 1.0 | `inventory_contents.cpp` | Synthetic container snapshots, subject to availability |
-| `game.loadout` | 1.3 with outfit-capable Core | `loadout.cpp` | Typed equip with per-slot results and tick-driven jobs. Weapon and multitool slots require `game.loadout.weapons`; outfit slots require `game.loadout.outfit` and an async submit. Synchronous outfit requests report `UNSUPPORTED`. |
+| `game.loadout` | 1.3 with outfit-capable Core | `loadout.cpp` | Typed equip with per-slot results and tick-driven jobs. Weapon and multitool slots require `game.loadout.weapons`; outfit slots require `game.loadout.outfit` and `game.loadout.async`. Synchronous outfit requests report `UNSUPPORTED`. |
 | `game.mining` | 1.0 | `mining.cpp` | Owner request/state, tick-driven synthetic cell/promotion counters |
 | `game.missions` | 1.0 | `missions.cpp` | Offers, owner-scoped acceptance/status/progress/abandon, bounded script ingestion |
 | `game.owned` | 1.0 | `owned.cpp` | Retain/remove build, owned NPC/seat-NPC removal, receipt/forget |
@@ -218,9 +218,10 @@ IDs fit the exact JSON integer range (0..2^53-1). Player move positions use the
 specified zone; `camera:true` also moves the camera to player eye height in the
 world frame. Camera movement is otherwise independent of the player.
 
-The default `all` profile enables registered capabilities with `defaultOn` set;
-when actor stats are compiled in, `game.actor_stats.write` is explicitly off
-by default even under `all`. `game_pack` uses the `gamePack` flags in
+The default `all` profile enables registered capabilities with `defaultOn` set.
+`game.actor_stats.write` (when compiled in) and `game.loadout.outfit` are off
+until explicitly enabled. Enabling outfits also enables `game.loadout.async`;
+disabling async turns off outfits. `game_pack` uses the `gamePack` flags in
 `mock_game.cpp` as a **header-derived testing profile**, not a claim about live
 engine readiness. `none` disables all registered capabilities. These profiles
 only change entries in `kCaps`; they do not guarantee every member is usable.

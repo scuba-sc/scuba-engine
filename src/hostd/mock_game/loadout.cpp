@@ -13,6 +13,7 @@ namespace {
 
 std::array<std::string, 22> g_equipped;
 bool g_applying = false;
+constexpr char kAsyncCapability[] = "game.loadout.async";
 
 #if defined(SC_LOADOUT_VERSION_1_3)
 constexpr uint32_t kVersion = SC_LOADOUT_VERSION_1_3;
@@ -124,7 +125,7 @@ sco_result Submit(sco_plugin* self, const sc_loadout_request* req, uint64_t* out
     for (uint32_t i = 0; i < req->count; ++i)
         if (OutfitSlot(req->items[i].slot) && !Ready(kOutfitCapability)) return SCO_UNAVAILABLE;
 #endif
-    if (!Ready("game.loadout.apply")) return SCO_UNAVAILABLE;
+    if (!Ready(kAsyncCapability) || !Ready("game.loadout.apply")) return SCO_UNAVAILABLE;
     for (const auto& [id, job] : g_jobs) { (void)id; if (job.owner == self) return SCO_TOO_MANY; }
     if (g_jobs.size() >= SC_LOADOUT_MAX_JOBS) return SCO_TOO_MANY;
     Job job; job.owner = self; job.session = GetScene().session;
@@ -158,7 +159,7 @@ void Tick() {
         if (job.report.state != SC_LOADOUT_JOB_PENDING) continue;
         const Scene& scene = GetScene();
         if (!job.startedSet) { job.started = scene.nowMs; job.startedSet = true; }
-        if (!Ready("game.loadout.apply") || scene.session != job.session ||
+        if (!Ready(kAsyncCapability) || !Ready("game.loadout.apply") || scene.session != job.session ||
             static_cast<uint32_t>(scene.nowMs - job.started) >= SC_LOADOUT_TIMEOUT_MS) {
             job.report.state = SC_LOADOUT_JOB_FAILED; continue;
         }

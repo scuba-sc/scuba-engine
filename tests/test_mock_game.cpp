@@ -71,6 +71,10 @@ Json Call(Registry& registry, const char* request) {
 bool Success(const Json& response) { return response.find("result") != nullptr; }
 
 void ToggleTests(const sco_api* api) {
+#ifdef SC_LOADOUT_VERSION_1_3
+    CHECK(api->has("game.loadout.outfit") == 0);
+#endif
+    CHECK(api->has("game.loadout.async") == 1);
     const auto caps = mg::Capabilities();
     for (const auto& cap : caps) {
         CHECK(mg::SetCapability(cap.name, false));
@@ -104,12 +108,14 @@ void ToggleTests(const sco_api* api) {
     for (const auto& cap : mg::Capabilities()) CHECK(!cap.ready);
     CHECK(mg::ApplyProfile("game_pack"));
     CHECK(api->has("game.actors.state") == 0 && api->has("game.world.free_camera") == 0);
+    CHECK(api->has("game.loadout.async") == 0);
 #ifdef SC_LOADOUT_VERSION_1_3
     CHECK(api->has("game.loadout.outfit") == 0);
 #endif
     CHECK(mg::ApplyProfile("all"));
+    CHECK(api->has("game.loadout.async") == 1);
 #ifdef SC_LOADOUT_VERSION_1_3
-    CHECK(api->has("game.loadout.outfit") == 1);
+    CHECK(api->has("game.loadout.outfit") == 0);
 #endif
     CHECK(!mg::ApplyProfile("bad"));
 
