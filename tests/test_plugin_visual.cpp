@@ -4,6 +4,7 @@
 #include "scuba/sco/sco_host.h"
 #include "scuba/ui/plugin_surface.h"
 #include "ui/ui_frame.h"
+#include "plugin_surface_input.h"
 #include "imgui.h"
 #include "sco/widgets.h"
 #include <array>
@@ -57,7 +58,7 @@ int main(int argc, char** argv) {
         CHECK(panels[static_cast<size_t>(i)]);
     }
     bool edited = false;
-    int targetY = 20;
+    ImVec2 target{};
     std::vector<uint8_t> beforeEdit;
     uint32_t beforeWidth = 0, beforeHeight = 0;
     for (int frame = 0; frame < (stress ? 240 : 120); ++frame) {
@@ -69,12 +70,11 @@ int main(int argc, char** argv) {
         packet.view.viewport = {0, 0, 1024, 768}; packet.view.grid = false;
         for (int i = 0; i < count; ++i) {
             ui::SurfaceInput input;
-            if (i == 0 && !edited && frame > 3) {
+            if (i == 0 && frame >= 4 && frame <= 7) {
                 input.pointer = input.focused = true;
-                input.x = 80; input.y = static_cast<float>(targetY);
-                const int phase = (frame - 4) % 3;
-                input.buttons[0] = phase == 0;
-                if (phase == 2) input.text = "VISUAL_ACCEPT_42";
+                input.x = target.x; input.y = target.y;
+                input.buttons[0] = frame == 5;
+                if (frame == 7) input.text = "VISUAL_ACCEPT_42";
             }
             render::PanelDraw draw;
             draw.panel = panels[static_cast<size_t>(i)];
@@ -83,6 +83,11 @@ int main(int argc, char** argv) {
             CHECK(draw.ui && draw.ui->data.Valid);
             CHECK(draw.ui->data.CmdListsCount > 0 && draw.ui->data.TotalVtxCount > 0 &&
                   draw.ui->data.TotalIdxCount > 0);
+            if (i == 0 && frame == 3) {
+                const auto messageInput = FindChatMessageInput(*draw.ui);
+                CHECK(messageInput);
+                target = *messageInput;
+            }
             draw.world.m[0][0] = stress ? .9f : 1.6f;
             draw.world.m[1][1] = stress ? .9f : 1.6f;
             draw.world.m[3][0] = stress ? (i % 2 == 0 ? -.5f : .5f) : 0;
@@ -99,7 +104,6 @@ int main(int argc, char** argv) {
         for (const auto& p : sco::widgets::Panels())
             if (p.id == "mp_chat.main") for (const auto& node : p.nodes)
                 if (node.kind == SCO_WIDGET_TEXT_INPUT && node.text == "VISUAL_ACCEPT_42") edited = true;
-        if (!edited && frame > 3 && (frame - 4) % 3 == 2) targetY += 16;
         if (frame == 3) {
             // Save the same scene before any synthetic input for an experimental diagnostic.
             CHECK(renderer->Readback(beforeEdit, beforeWidth, beforeHeight));

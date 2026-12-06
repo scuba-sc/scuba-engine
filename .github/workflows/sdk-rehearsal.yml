@@ -108,6 +108,6 @@ jobs:
         run: |
           git -C "$SCO_CORE_DIR" log -1 --format='%h %s'
           cmake -S . -B build-core-main -DCMAKE_BUILD_TYPE=Release -DSCUBA_TEST_PLUGIN_SDK_CONSUMER=ON
-          cmake --build build-core-main --parallel 4 --target scuba-hostd test_e2e test_kernel_lifecycle
+          cmake --build build-core-main --parallel 4 --target scuba-hostd test_e2e test_kernel_lifecycle test_registry_conformance
           ctest --test-dir build-core-main --no-tests=error --output-on-failure \
-            -R '^(e2e_hostd_ping|kernel_lifecycle_clean|plugin_sdk_source_consumer)$'
+            -R '^(e2e_hostd_ping|kernel_lifecycle_clean|registry_conformance|plugin_sdk_source_consumer)$'
