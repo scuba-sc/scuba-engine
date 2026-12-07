@@ -1,11 +1,11 @@
 # scuba-engine architecture
 
-scuba-engine is a studio for building and testing sco-core plugins and UI without the game. It
-consumes the published sco-core SDK release `sdk-v2.4.0`, source commit
-`6106fa3639cbcc28f78a1ded8de2707de019f4d3`, with the
-`sco-sdk-host-source-sc-2.4.0.zip` kit pinned by SHA-256 in `cmake/ScubaSdk.cmake`. It never
-vendors SDK sources. Nothing in this repository has run inside Star Citizen; it ships no game
-files or game data.
+scuba-engine is a studio for building and testing sco-core plugins and UI without the game.
+CMake packages the `host-source-sc` kit from Core source for `scuba-hostd`, the native editor,
+and the default `cmake -S plugins` configure. The standalone plugin configuration
+(`-S plugins -DSCUBA_BUILD_TESTS=OFF`) uses the `legacy` profile from the same source. See
+[Build scuba-hostd](../README.md#build-scuba-hostd) for checkout selection and SDK status.
+Nothing in this repository has run inside Star Citizen; it ships no game files or game data.
 
 ## Integrated subsystems
 
@@ -27,7 +27,7 @@ files or game data.
 6. **NetSandbox** brokers separate ticking kernel processes, private JSON-line pipes and IPC
    namespaces. Its sample plugin uses real authenticated loopback UDP; see [net-sim.md](net-sim.md).
 
-No live-link module was delivered by ENG-8. SDK 2.4.0 diagnostics (unchanged since 2.3.0) admits metadata, not spatial
+No live-link module was delivered by ENG-8. Its diagnostics contract admits metadata, not spatial
 observations. Camera/entity streaming requires a separately reviewed upstream endpoint; this
 integration neither invents that endpoint nor transports positions through logs or metadata.
 
@@ -35,8 +35,8 @@ integration neither invents that endpoint nor transports positions through logs 
 
 ```
 CMakeLists.txt              top level; C++20; options SCUBA_BUILD_TESTS, SCUBA_WERROR
-cmake/ScubaSdk.cmake        download (or SCUBA_SDK_ARCHIVE_DIR copy), SHA-256 check, extract,
-                            add_subdirectory of the kit into build/_sdk/
+cmake/ScubaSdk.cmake        package and extract the Core host-source kit under build/_sdk/,
+                            then add it as a CMake subdirectory
 src/hostd/
   sha1.*, base64.*          primitives for the WebSocket handshake (own code, no vendored deps)
   json.*                    small JSON value, parser, serializer
@@ -107,10 +107,9 @@ across every delivered module and all four APP plugins. Studio loader tests cons
 fixtures under `build/tests/assets-fixtures`, so run CTest before `npm test`.
 C# output cannot be compiled without dotnet; CI is its first compile opportunity. The supported
 native host runtime paths are Linux/GCC or Clang and Windows/MSVC, with separate hosted build
-coverage. macOS clang checks remain developer-tool evidence only; the pinned sco-core 2.4.0 host
-kit does not compile against Apple's libc++ `std::atomic<std::shared_ptr<T>>` implementation. No
-proprietary fixtures, game execution, live diagnostics attachment, inventory grants or game-format
-parity are claimed.
+coverage. macOS clang checks remain developer-tool evidence only, not validation of the
+Core-backed native runtime on macOS. No proprietary fixtures, game execution, live diagnostics
+attachment, inventory grants or game-format parity are claimed.
 
 ## Adding a module
 

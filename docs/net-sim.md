@@ -7,14 +7,13 @@ The SDK's star topology relays joiner messages through Peer 1. No game process,
 game files, or proprietary fixtures are used.
 
 The supported host runtime platforms are Linux x64 and Windows x64. macOS
-process-launch code remains for standalone developer tooling, but the full host
-runtime is not supported there with the pinned sco-core 2.4.0 package: Apple's
-libc++ lacks the C++20 atomic shared-pointer specialization used by that
-package. Hosted runtime CI therefore covers Linux and Windows only.
+process-launch code remains for standalone developer tooling; hosted runtime CI
+covers Linux and Windows only.
 
 ## Run
 
 ```sh
+git -c core.autocrlf=false submodule update --init
 cmake -S . -B build
 cmake --build build
 cd studio
@@ -24,10 +23,8 @@ cd ..
 ./build/scuba-hostd --studio studio/dist
 ```
 
-The foundation downloads the published `sdk-v2.4.0` host-source kit (source
-commit `6106fa3639cbcc28f78a1ded8de2707de019f4d3`) and verifies its pinned
-SHA-256. For offline work, set `SCUBA_SDK_ARCHIVE_DIR` at configure
-time to a directory containing the release archive; the same hash check applies.
+CMake builds its host-source kit from the Core submodule or a clean checkout selected
+by `SCO_CORE_DIR`.
 
 Open the studio and select **NetSandbox**. Select a peer count and choose
 **Start sandbox**. The default synthetic chat plugin publishes a widget panel

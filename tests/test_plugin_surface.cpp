@@ -2,6 +2,7 @@
 #include "scuba/ui/plugin_surface.h"
 #include "scuba/sco/sco_host.h"
 #include "ui/ui_frame.h"
+#include "plugin_surface_input.h"
 #include "imgui.h"
 #include "sco/widgets.h"
 #include <filesystem>
@@ -93,24 +94,25 @@ int main(int argc, char** argv) {
         CHECK(retained->lists[0]->VtxBuffer[0].pos.x == firstVertex.x);
         CHECK(!surface.Render(host, "missing", 640, 480, 1.0f / 60, {}, output));
         CHECK(!output);
+        CHECK(surface.Render(host, "mp_chat.main", 640, 480, 1.0f / 60, {}, output));
+        const auto target = FindChatMessageInput(*output);
+        CHECK(target);
+        ui::SurfaceInput input;
+        input.pointer = input.focused = true;
+        input.x = target->x; input.y = target->y;
+        CHECK(surface.Render(host, "mp_chat.main", 640, 480, 1.0f / 60, input, output));
+        input.buttons[0] = true;
+        CHECK(surface.Render(host, "mp_chat.main", 640, 480, 1.0f / 60, input, output));
+        input.buttons[0] = false;
+        CHECK(surface.Render(host, "mp_chat.main", 640, 480, 1.0f / 60, input, output));
+        input.text = "surface-probe";
+        CHECK(surface.Render(host, "mp_chat.main", 640, 480, 1.0f / 60, input, output));
+        host.Tick();
         bool edited = false;
-        for (int y = 20; y < 470 && !edited; y += 20) {
-            scuba::ui::SurfaceInput input;
-            input.pointer = input.focused = true;
-            input.x = 80; input.y = static_cast<float>(y);
-            input.buttons[0] = true;
-            CHECK(surface.Render(host, "mp_chat.main", 640, 480, 1.0f / 60, input, output));
-            input.buttons[0] = false;
-            CHECK(surface.Render(host, "mp_chat.main", 640, 480, 1.0f / 60, input, output));
-            input.text = "surface-probe";
-            CHECK(surface.Render(host, "mp_chat.main", 640, 480, 1.0f / 60, input, output));
-            host.Tick();
-            for (const auto& panel : sco::widgets::Panels())
-                if (panel.id == "mp_chat.main")
-                    for (const auto& node : panel.nodes)
-                        if (node.kind == SCO_WIDGET_TEXT_INPUT && node.text.find("surface-probe") != std::string::npos)
-                            edited = true;
-        }
+        for (const auto& panel : sco::widgets::Panels())
+            if (panel.id == "mp_chat.main")
+                for (const auto& node : panel.nodes)
+                    if (node.kind == SCO_WIDGET_TEXT_INPUT && node.text == "surface-probe") edited = true;
         CHECK(edited);
         scuba::ui::SurfaceInput backspace;
         backspace.focused = true;

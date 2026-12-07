@@ -1,10 +1,10 @@
 # scuba-engine plugins: one add_subdirectory per plugin folder.
 #
 # Built from a parent project that has already included cmake/ScubaSdk.cmake, or on its own:
-#   cmake -S plugins -B build-plugins [-DSCUBA_SDK_ARCHIVE_DIR=<dir with the sdk-v2.4.0 assets>]
+#   cmake -S plugins -B build-plugins [-DSCO_CORE_DIR=<sco-core checkout>]
 #   cmake --build build-plugins && ctest --test-dir build-plugins --output-on-failure
-# For a plugin-only build from an extracted public package, set SCUBA_PLUGIN_SDK_ROOT and
-# SCUBA_BUILD_TESTS=OFF; that package does not include the host-source test dependencies.
+# For a plugin-only build, set SCUBA_BUILD_TESTS=OFF. Its default kit is built from Core;
+# SCUBA_PLUGIN_SDK_ROOT selects an already extracted kit for package qualification.
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   cmake_minimum_required(VERSION 3.21)
   project(scuba_plugins LANGUAGES C CXX)
@@ -17,15 +17,15 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
   option(SCUBA_BUILD_TESTS "Build the plugin tests and register them with CTest" ON)
   set(SCUBA_PLUGIN_SDK_ROOT "" CACHE PATH
-      "Root of an extracted published sco-sdk-2.4.0 plugin SDK (plugin-only build)")
+      "Optional extracted SDK for package qualification (plugin-only build)")
   find_package(Threads REQUIRED)
-  if(SCUBA_PLUGIN_SDK_ROOT)
-    if(SCUBA_BUILD_TESTS)
-      message(FATAL_ERROR
-        "SCUBA_PLUGIN_SDK_ROOT is a plugin-only build mode; the published package does not include "
-        "the host-source sco_app or sco-host-sim required by SCUBA_BUILD_TESTS. Reconfigure with "
-        "-DSCUBA_BUILD_TESTS=OFF, or omit SCUBA_PLUGIN_SDK_ROOT to use the host-source kit and its tests.")
-    endif()
+  if(SCUBA_PLUGIN_SDK_ROOT AND SCUBA_BUILD_TESTS)
+    message(FATAL_ERROR
+      "SCUBA_PLUGIN_SDK_ROOT is a plugin-only build mode; the plugin kit does not include "
+      "the host-source sco_app or sco-host-sim required by SCUBA_BUILD_TESTS. Reconfigure with "
+      "-DSCUBA_BUILD_TESTS=OFF, or omit SCUBA_PLUGIN_SDK_ROOT to use the host-source kit and its tests.")
+  endif()
+  if(NOT SCUBA_BUILD_TESTS)
     include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/ScubaPluginSdk.cmake")
   else()
     include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/ScubaSdk.cmake")
@@ -83,9 +83,6 @@ set(SCUBA_EXTRA_PLUGINS "")
 if(SCUBA_HAVE_ACTOR_STATS AND SCUBA_ACTOR_STATS_PROBE_DIR)
   sco_add_plugin(actor_stats_probe SOURCES "${SCUBA_ACTOR_STATS_PROBE_DIR}/actor_stats_probe.c"
                  INI "${SCUBA_ACTOR_STATS_PROBE_DIR}/plugin.ini")
-  if(SCUBA_ACTOR_STATS_INCLUDE_DIR)
-    target_include_directories(actor_stats_probe PRIVATE "${SCUBA_ACTOR_STATS_INCLUDE_DIR}")
-  endif()
   set_target_properties(actor_stats_probe PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "$<1:${CMAKE_CURRENT_BINARY_DIR}/actor_stats_probe_root/actor_stats_probe>")
   add_custom_command(TARGET actor_stats_probe POST_BUILD

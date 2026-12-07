@@ -33,10 +33,10 @@ struct CapabilityInfo {
     bool gamePackDefault = false;   // what the real game pack 0.5.0 documents for it
 };
 std::vector<CapabilityInfo> Capabilities();
-// False for a name that isn't one of the mock's capabilities.
+// False for an unknown name or when the requested capability cannot be enabled.
 bool SetCapability(const std::string& name, bool ready);
-// "all": every capability on. "game_pack": the documented game-pack defaults (header comments
-// that say a capability is held off until an in-game run confirms it). "none": every one off.
+// "all": the mock defaults. "game_pack": the documented game-pack defaults.
+// "none": every capability off. Any profile clears the outfit opt-in.
 bool ApplyProfile(const std::string& profile);
 
 struct ServiceInfo {

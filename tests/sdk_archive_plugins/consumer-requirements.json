@@ -1,7 +1,5 @@
 {
   "schema_version": 1,
-  "source_sha": "bf56d2879393b2b5a603256347fc1d3cf9a1a751",
-  "catalogue_sha256": "66362fa7d207d586e43136d61418d18d80daea4ae7a187d8eead06800528ed49",
   "items": [
     {
       "id": "sco-plugin-query",

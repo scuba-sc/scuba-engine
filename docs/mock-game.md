@@ -5,8 +5,7 @@ There is no game image, signature scan, proprietary fixture, engine call, or
 network session behind these tables. Nothing here has been run in Star Citizen.
 Use `--no-mock-game` to omit the synthetic provider.
 
-The pinned host-source kit is the published SDK 2.4.0 release
-(`sdk-v2.4.0`, source commit `6106fa3639cbcc28f78a1ded8de2707de019f4d3`). The inventory below describes registered synthetic tables,
+The inventory below describes registered synthetic tables,
 not real game adapters. Publication can fail or be switched off individually;
 query `mock_game.services.list` for the actual publication state. Actor-stat
 tables are compiled and registered only when the kit supplies their headers.
@@ -25,10 +24,8 @@ ctest --test-dir build --output-on-failure
 ./build/scuba-hostd --plugins ./plugins
 ```
 
-The foundation's CMake downloads the released host-source archive with TLS and
-checks its pinned SHA-256. For local builds, the optional
-`SCUBA_SDK_ARCHIVE_DIR` directory supplies the same archive; hashing is still
-mandatory. Kit sources stay in the ignored build tree.
+CMake builds the host-source kit from the Core submodule or `SCO_CORE_DIR`. Kit sources
+stay in the ignored build tree.
 
 `mock_game_plugins` loads the compiled native `mock_game_probe.dll` through
 the real kit loader and exercises the original mock service tables. Separate
@@ -140,7 +137,7 @@ Versions are query-service arguments; the table's first field is its full size.
 | `game.input` | `SC_INPUT_SERVICE_VERSION` | `input.cpp` | Static action declaration registry |
 | `game.inventory` | 1.2 | `inventory.cpp` | Synthetic player snapshot; layout snapshot refused |
 | `game.inventory.contents` | 1.0 | `inventory_contents.cpp` | Synthetic container snapshots, subject to availability |
-| `game.loadout` | 1.2 | `loadout.cpp` | Typed batch equip with per-slot applied/missing/unsupported results; weapon and multitool slots 8-21 also need `game.loadout.weapons` (else that slot stays `UNAVAILABLE`), 22+ `UNSUPPORTED`; tick-driven submit/status/cancel jobs |
+| `game.loadout` | 1.3 with outfit-capable Core | `loadout.cpp` | Typed equip with per-slot results and tick-driven jobs. Weapon and multitool slots require `game.loadout.weapons`; outfit slots require `game.loadout.outfit` and `game.loadout.async`. Synchronous outfit requests report `UNSUPPORTED`. |
 | `game.mining` | 1.0 | `mining.cpp` | Owner request/state, tick-driven synthetic cell/promotion counters |
 | `game.missions` | 1.0 | `missions.cpp` | Offers, owner-scoped acceptance/status/progress/abandon, bounded script ingestion |
 | `game.owned` | 1.0 | `owned.cpp` | Retain/remove build, owned NPC/seat-NPC removal, receipt/forget |
@@ -221,12 +218,15 @@ IDs fit the exact JSON integer range (0..2^53-1). Player move positions use the
 specified zone; `camera:true` also moves the camera to player eye height in the
 world frame. Camera movement is otherwise independent of the player.
 
-The default `all` profile enables registered capabilities with `defaultOn` set;
-when actor stats are compiled in, `game.actor_stats.write` is explicitly off
-by default even under `all`. `game_pack` uses the `gamePack` flags in
-`mock_game.cpp` as a **header-derived testing profile**, not a claim about live
-engine readiness. `none` disables all registered capabilities. These profiles
-only change entries in `kCaps`; they do not guarantee every member is usable.
+The default `all` profile enables registered capabilities with `defaultOn` set.
+`game.actor_stats.write` (when compiled in) is off until explicitly enabled.
+On Core with loadout 1.3, setting `game.loadout.outfit` to true publishes
+both `game.loadout.outfit` and `game.loadout.async` as ready. Until then neither
+name appears in the mock capability list; legacy loadout jobs still work.
+Disabling either capability or applying any profile opts out of outfits.
+`game_pack` uses the `gamePack` flags in `mock_game.cpp` as a **header-derived
+testing profile**, not a claim about live engine readiness. `none` disables
+all registered capabilities. Profiles do not guarantee every member is usable.
 Boolean/string
 legacy services retain their own ABI return conventions.
 

@@ -1,12 +1,19 @@
-# Local current-main SDK upgrade rehearsal
+# Core SDK rehearsal
 
-This records a development-input rehearsal, not a published SDK upgrade or
-release acceptance. The published 2.4.0 package at source `6106fa3639cbcc28f78a1ded8de2707de019f4d3`
-is now the engine's stable default; this isolated preset reproduces the earlier unpublished
-bf56 development-input check. The original local batch used engine main
-`f005372bd74967e53fdb8ed4cf3f4707ab3b20fa` and UDP diagnostic commit
-`5a992e932a9a1948b6557f9a6844eb2ac2446d64`; it was subsequently merged into engine
-main in #51. The preset remains opt-in and does not change the current published default.
+The pinned SDK rehearsal builds both profiles from `external/sco-core`. The scheduled and
+dispatchable `core-main` job sets `SCO_CORE_DIR` to a checkout of Core's `main` and builds
+the host and the plugin-only consumer. It is an early warning, not release evidence.
+
+To rehearse an update locally (add `-A x64` to configure on Windows with Visual Studio):
+
+```sh
+cmake -S . -B build-core-main -DSCO_CORE_DIR=/path/to/sco-core -DSCUBA_TEST_PLUGIN_SDK_CONSUMER=ON
+cmake --build build-core-main --config Release
+ctest --test-dir build-core-main -C Release --output-on-failure
+```
+
+The historical evidence below refers to the original issue-37 rehearsal. Commands explicitly
+marked as current use the source-built kits, not those older archives.
 
 ## Exact selected inputs
 
@@ -30,43 +37,20 @@ The host-source archive has 925 checksummed payload entries plus SHA256SUMS;
 the combined archive has 353 plus SHA256SUMS. These are unpublished artifacts,
 even though their SDK version strings remain 2.4.0.
 
-## Reproduce the isolated build
+The historical archive-only test built the four engine plugins using the SDK's public
+headers, helper and checker and each plugin's own sources. Current builds use the same
+boundary with a source-built plugin kit:
 
 ```sh
-. /workspace/.cloud-setup/activate.sh
-export SCUBA_DEV_SDK_ARCHIVE_DIR=/workspace/engine-core-main-kit-bf56
-python tools/verify_dev_sdk.py "$SCUBA_DEV_SDK_ARCHIVE_DIR/sco-sdk-host-source-sc-2.4.0.zip" \
-  d41724ce46e34fa05a3ebfebc89ec3c16e6a2996061a183281dd17bcaa7fe0a8 \
-  bf56d2879393b2b5a603256347fc1d3cf9a1a751
-cmake --preset core-main-bf56-rehearsal
-cmake --build --preset core-main-bf56-rehearsal
-ctest --preset core-main-bf56-rehearsal --output-junit full-ctest.xml
-```
-
-The preset is disabled unless the explicit local archive directory is supplied;
-it pins a verified hash and an unpublished source label, uses a separate build
-directory, enables the engine/tests and warnings as errors, and executes CTest
-serially. It does not fetch a similarly named release when the directory is set.
-
-For the separate plugin-archive boundary check, verify/extract the combined zip
-to `/workspace/engine-main-plugin-sdk-bf56`, then:
-
-```sh
-cmake -S tests/sdk_archive_plugins -B build-archive-plugins -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DSCUBA_PLUGIN_SDK_ROOT=/workspace/engine-main-plugin-sdk-bf56/sco-sdk-2.4.0
+git -c core.autocrlf=false submodule update --init
+cmake -S tests/sdk_archive_plugins -B build-archive-plugins -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-archive-plugins
 ctest --test-dir build-archive-plugins --output-on-failure
 ```
 
-This test configuration builds the actual four engine plugins using only the
-extracted SDK's public headers/helper/checker and the plugins' own source files.
-It is independent of the standalone plugin CMake entrypoint documented in
-[plugin integration](plugin-integration.md#build-the-plugins-with-the-published-plugin-sdk-only).
-Resolved compiler dependencies are recorded in the evidence directory. The
-24-item requirements declaration is a selected C ABI subset, not an exhaustive
-host-source C++ API census. Run it with the extracted SDK tool, catalogue and
-registry; its exit-zero report describes static method/language mappings only.
+The 24-item consumer requirements declaration tests a selected C ABI subset, not an
+exhaustive host-source C++ API census. `tests/sdk_archive_plugins/check_requirements.py`
+binds it to the selected kit's catalogue and Core source before running the SDK checker.
 
 ## Observed Linux results
 
@@ -132,17 +116,7 @@ tables, 231 method mappings match RC2). Its original coverage gaps and subsequen
 - Core main also has a failed release-candidate readiness workflow
   `41195084699`; no release eligibility or release approval is inferred here.
 
-## Rollback and subsequent publication
+## Returning to the pinned checkout
 
-Unset SCUBA_DEV_SDK_ARCHIVE_DIR and configure a fresh ordinary build directory
-to return to the default published 2.4.0 profile. To compare legacy RC2, keep a
-separate build directory and explicitly select its release tag and verified
-archive hash;
-do not mix objects/headers or hot-swap live SDK instances across profiles.
-No release/tag restoration or remote pin rollback is needed because none changed.
-
-The original local batch was subsequently published and merged in #51 as an **opt-in
-development profile**, with the follow-up mock coverage and hosted checks. Those later
-results do not replace the original failed local SDK gate documented above. Default
-dependency promotion and release acceptance remain separate decisions; development
-archive bytes are not a published SDK release.
+Remove the `SCO_CORE_DIR` override and use a separate build directory. Do not mix headers
+or objects across kits or hot-swap live SDK instances. This changes no release or tag.

@@ -44,9 +44,19 @@ def udp_counters():
 
 
 def identify(build, test_binary):
-    archive = build / '_sdk/sco-sdk-host-source-sc-2.4.0.zip'
+    cache = build / 'CMakeCache.txt'
+    archive_path = re.search(r'^SCUBA_HOST_SDK_ARCHIVE:INTERNAL=(.+)$',
+                             cache.read_text(encoding='utf-8') if cache.is_file() else '', re.M)
+    if archive_path:
+        archive = Path(archive_path[1])
+    else:
+        # Older build trees kept the selected kit directly under _sdk.
+        archives = list((build / '_sdk').glob('sco-sdk-host-source-sc-*.zip'))
+        if len(archives) != 1:
+            raise ValueError(f'{build}: cannot identify a unique host-source SDK archive')
+        archive = archives[0]
     with zipfile.ZipFile(archive) as kit:
-        compatibility = json.loads(kit.read('sco-sdk-host-source-sc-2.4.0/COMPATIBILITY.json'))
+        compatibility = json.loads(kit.read(f'{archive.stem}/COMPATIBILITY.json'))
     return {'build': str(build), 'sdk_archive_sha256': digest(archive),
             'sdk_compatibility': compatibility,
             'test_binary': {'path': str(test_binary), 'sha256': digest(test_binary)},
@@ -61,6 +71,8 @@ def validate_inputs(inputs):
             raise ValueError(f'{label}: unsupported SDK schema or profile')
         for key in expected:
             pattern = r'[0-9]+\.[0-9]+' if key == 'plugin_abi_version' else r'[0-9]+\.[0-9]+\.[0-9]+'
+            if key == 'core_sdk_version':
+                pattern += r'(?:-dev\.[1-9][0-9]*)?'
             if not isinstance(c.get(key), str) or not re.fullmatch(pattern, c[key]):
                 raise ValueError(f'{label}: invalid SDK {key}')
         if 'base_core_sha256' not in c or c['base_core_sha256'] is not None:

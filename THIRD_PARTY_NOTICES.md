@@ -6,16 +6,20 @@ this project.
 
 ## sco-core SDK (GPL-3.0-only)
 
-The build downloads `sco-sdk-host-source-sc-<version>.zip` from the scuba-sc/sco-core release
-(verified by SHA-256) and links its libraries into `scuba-hostd`. The kit is GPL-3.0-only and
-carries its own `THIRD_PARTY_NOTICES.md`, `LICENSES/` and SBOM; the components it builds into
-`scuba-hostd` include:
+The build packages the private `host-source-sc` development kit from the pinned `external/sco-core`
+checkout (or the checkout selected by `SCO_CORE_DIR`) and links its libraries into `scuba-hostd`.
+The kit is GPL-3.0-only, with per-file MIT grants for the four wire headers and distinct terms
+for third-party code. It carries its own `THIRD_PARTY_NOTICES.md`, `LICENSES/` and SBOM; the
+components it builds into `scuba-hostd` include:
 
 - Lua 5.4 (MIT)
 - SQLite (public domain; see the kit's `LICENSES/blessing.txt`)
 - toml++ (MIT)
 
 Redistributions of `scuba-hostd` binaries must carry the kit's notices alongside this file.
+
+Windows CI also builds a Lua interpreter from verified [Lua source](https://www.lua.org/ftp/)
+under the MIT licence for generated-plugin tests. It is not distributed by scuba-engine.
 
 ## Dear ImGui 1.92.8 (docking) (MIT), linked into scuba-engine
 

@@ -3,15 +3,13 @@ if(NOT DEFINED PROJECT_SOURCE_DIR OR NOT DEFINED BUILD_DIR OR NOT DEFINED GENERA
 endif()
 
 file(REMOVE_RECURSE "${BUILD_DIR}")
-set(_empty_sdk_assets "${BUILD_DIR}/empty-sdk-assets")
-file(MAKE_DIRECTORY "${_empty_sdk_assets}")
 set(_configure_args
   -S "${PROJECT_SOURCE_DIR}"
   -B "${BUILD_DIR}"
   -G "${GENERATOR}"
   -DSCUBA_BUILD_ENGINE=OFF
   -DSCUBA_PLUGIN_SDK_ROOT=reject-test-sdk-root
-  "-DSCUBA_SDK_ARCHIVE_DIR=${_empty_sdk_assets}")
+  -DSCO_CORE_DIR=missing-core-checkout)
 if(DEFINED PLATFORM)
   list(APPEND _configure_args -A "${PLATFORM}")
 endif()

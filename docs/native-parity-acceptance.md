@@ -3,11 +3,9 @@
 Local candidate based on live main `8373c52012d2f58fc773f796e199de81c16eb571`.
 This is not browser retirement evidence, a release, or an in-game qualification.
 
-Current supported native runtime targets are Linux x64 and Windows x64. The
-macOS headless-tooling result below is historical developer-tool evidence, not
-runtime support: the pinned sco-core 2.4.0 package does not compile with Apple's
-libc++ `std::atomic<std::shared_ptr<T>>` implementation. The browser Studio and
-standalone portable tooling remain separate from the runtime matrix.
+Supported native runtime targets are Linux x64 and Windows x64. The macOS
+headless-tooling result below is historical developer-tool evidence, not runtime support.
+See the [current build instructions](../README.md#build-scuba-hostd) for the source-built kits.
 
 ## Integrated
 

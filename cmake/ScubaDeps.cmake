@@ -1,5 +1,4 @@
-# Third-party sources for the native engine, fetched like the SDK kit: a pinned archive, SHA-256
-# checked before extraction, extracted under the build tree and never copied into this repository.
+# Third-party archives are digest-verified before extraction under the build tree.
 #
 #   SCUBA_DEPS_ARCHIVE_DIR   directory holding local copies of the archives below (named as the
 #                            download file); when set, nothing is downloaded. The hash still applies.
@@ -7,6 +6,9 @@
 # Licences and upstreams: THIRD_PARTY_NOTICES.md.
 
 set(SCUBA_DEPS_ARCHIVE_DIR "" CACHE PATH "Local directory with the pinned third-party archives (optional)")
+set(_scuba_dependency_checksums_file "${CMAKE_CURRENT_LIST_DIR}/third-party-sha256.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_scuba_dependency_checksums_file}")
+file(READ "${_scuba_dependency_checksums_file}" _scuba_dependency_checksums)
 
 # scuba_fetch_archive(<name> <url> <sha256> <file name> <out var: extracted root>)
 function(scuba_fetch_archive name url sha256 file out_var)
@@ -42,7 +44,7 @@ endfunction()
 # that sco::widgets::ImGuiRenderer draws plugin panels into. 1.92.8 is the release the SDK's
 # pinned "1.92.8 WIP" headers became. Plugins never see these headers: their panels are sco.widgets.
 set(SCUBA_IMGUI_VERSION "1.92.8-docking")
-set(SCUBA_IMGUI_SHA256 "cb613f0dd1de5f8d9b199142f3122c122e44226c7e4edba758e011e79fafba62")
+string(JSON SCUBA_IMGUI_SHA256 GET "${_scuba_dependency_checksums}" "imgui-${SCUBA_IMGUI_VERSION}")
 scuba_fetch_archive(imgui
   "https://github.com/ocornut/imgui/archive/refs/tags/v${SCUBA_IMGUI_VERSION}.zip"
   "${SCUBA_IMGUI_SHA256}" "imgui-v${SCUBA_IMGUI_VERSION}.zip" _imgui_root)
@@ -50,7 +52,7 @@ set(SCUBA_IMGUI_DIR "${_imgui_root}/imgui-${SCUBA_IMGUI_VERSION}" CACHE INTERNAL
 
 # miniz: raw DEFLATE for zip archives mounted in the VFS (method 8 entries).
 set(SCUBA_MINIZ_VERSION "3.1.2")
-set(SCUBA_MINIZ_SHA256 "f0446d863f9c19926ad9483c523fdc42e42b8d4a6a431d27e09d49c79a140d9a")
+string(JSON SCUBA_MINIZ_SHA256 GET "${_scuba_dependency_checksums}" "miniz-${SCUBA_MINIZ_VERSION}")
 scuba_fetch_archive(miniz
   "https://github.com/richgel999/miniz/releases/download/${SCUBA_MINIZ_VERSION}/miniz-${SCUBA_MINIZ_VERSION}.zip"
   "${SCUBA_MINIZ_SHA256}" "miniz-${SCUBA_MINIZ_VERSION}.zip" _miniz_root)
@@ -65,7 +67,7 @@ target_compile_definitions(scuba_miniz PUBLIC MINIZ_NO_ZLIB_COMPATIBLE_NAMES MIN
 # compiled and only ufbx.h is exposed. Third-party code keeps its own warnings: scuba_warnings is
 # deliberately not applied to it.
 set(SCUBA_UFBX_VERSION "0.23.1")
-set(SCUBA_UFBX_SHA256 "3e5d8219f5b634fd374949808206eba1a1da49b2b2e3ee31ff0bd228c0abd469")
+string(JSON SCUBA_UFBX_SHA256 GET "${_scuba_dependency_checksums}" "ufbx-${SCUBA_UFBX_VERSION}")
 scuba_fetch_archive(ufbx
   "https://github.com/ufbx/ufbx/archive/refs/tags/v${SCUBA_UFBX_VERSION}.zip"
   "${SCUBA_UFBX_SHA256}" "ufbx-v${SCUBA_UFBX_VERSION}.zip" _ufbx_root)

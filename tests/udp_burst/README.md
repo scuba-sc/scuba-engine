@@ -12,34 +12,20 @@ SDK socket before reading any. It then requires every datagram exactly once.
 There are no send retries or fixed sleeps; the one-second deadline bounds a
 failed receive. Its capacity demand is deliberately a regression workload, not
 a portable promise that UDP cannot lose data. Socket buffers, kernel accounting
-and other workloads can affect results. This separate 384-datagram diagnostic is
-opt-in; the normal engine suite retains the eight-peer 224/224 assertion as a
-gate against the published SDK. The released SDK 2.4.0 host-source kit includes
-the upstream receive-buffer fix; the RC2 profile lacks the optional capacity
-diagnostic and prints that fact.
+and other workloads can affect results. This separate 384-datagram diagnostic
+is exercised by SDK rehearsal CI. The regular engine suite retains the
+eight-peer 224/224 assertion.
 
 ## Reproduce
 
-Activate the cloud toolchain if needed (`. /workspace/.cloud-setup/activate.sh`).
-Supply a local, checksum-verified SDK archive directory, then configure each
-profile separately:
+Configure against the Core submodule, or pass `-DSCO_CORE_DIR=/path/to/sco-core`
+to compare another compatible Core checkout in a separate build directory:
 
 ```sh
-cmake -S tests/udp_burst -B build-burst-rc2 -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DSCUBA_SDK_ARCHIVE_DIR=/workspace/engine-integration/build/_sdk \
-  -DSCUBA_SDK_HOST_SOURCE_SHA256=3d711463f7dff3dcd372ffb70b09951ecf21f1d0e2c5f0a899cccbb9977b8201
-cmake --build build-burst-rc2 --target test_udp_burst
-ctest --test-dir build-burst-rc2 --output-on-failure
-
-cmake -S tests/udp_burst -B build-burst-fixed -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DSCUBA_SDK_ARCHIVE_DIR=/workspace/engine-core-artifacts-1b6782 \
-  -DSCUBA_SDK_HOST_SOURCE_SHA256=9db31895ffc0806e663fca36be4bbad2d25c231cf9ae894008743d345e78ae3e
-cmake --build build-burst-fixed --target test_udp_burst
-ctest --test-dir build-burst-fixed --output-on-failure
+cmake -S tests/udp_burst -B build-burst -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-burst --target test_udp_burst
+ctest --test-dir build-burst --output-on-failure
 ```
-
-The first command's test is expected to fail where the small RC2 buffer
-overflows. Both builds retain warnings as errors in the consumer test.
 
 The existing eight-peer test can be compared without changing its source,
 deadlines or assertions:

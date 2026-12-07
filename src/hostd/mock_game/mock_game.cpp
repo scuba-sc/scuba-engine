@@ -7,6 +7,7 @@
 #include "sco/host.h"
 #include "sco/log.h"
 #include "sco/runtime.h"
+#include "sc_loadout.h"
 
 #include <iterator>
 #include <algorithm>
@@ -36,6 +37,11 @@ struct CapDef {
     bool gamePack;
     bool defaultOn = true;
 };
+
+#ifdef SC_LOADOUT_VERSION_1_3
+constexpr char kLoadoutAsync[] = "game.loadout.async";
+constexpr char kLoadoutOutfit[] = "game.loadout.outfit";
+#endif
 
 // gamePack: false where the kit's header says the game pack holds the capability off.
 constexpr CapDef kCaps[] = {
@@ -148,6 +154,22 @@ const CapDef* FindCap(const std::string& name) {
     return nullptr;
 }
 
+#ifdef SC_LOADOUT_VERSION_1_3
+bool SetOutfitCapabilities(bool ready) {
+    constexpr char off[] = "outfits not enabled in the scuba mock game";
+    if (!ready) {
+        // Core retains names for the process lifetime, so don't Set a missing name to false.
+        if (Ready(kLoadoutOutfit)) sco::caps::Set(kLoadoutOutfit, false, off);
+        if (Ready(kLoadoutAsync)) sco::caps::Set(kLoadoutAsync, false, off);
+        return true;
+    }
+    if (sco::caps::Set(kLoadoutAsync, true) != sco::Result::Ok) return false;
+    if (sco::caps::Set(kLoadoutOutfit, true) == sco::Result::Ok) return true;
+    sco::caps::Set(kLoadoutAsync, false, off);
+    return false;
+}
+#endif
+
 }  // namespace
 
 void Configure(sco::app::Platform& platform) {
@@ -232,16 +254,30 @@ bool Published() { return g_published; }
 std::vector<CapabilityInfo> Capabilities() {
     std::vector<CapabilityInfo> out;
     for (const auto& c : kCaps) out.push_back(CapabilityInfo{ c.name, c.service, Ready(c.name), c.gamePack });
+#ifdef SC_LOADOUT_VERSION_1_3
+    if (Ready(kLoadoutOutfit) && Ready(kLoadoutAsync)) {
+        out.push_back(CapabilityInfo{ kLoadoutOutfit, "game.loadout", true, false });
+        out.push_back(CapabilityInfo{ kLoadoutAsync, "game.loadout", true, false });
+    }
+#endif
     return out;
 }
 
 bool SetCapability(const std::string& name, bool ready) {
+#ifdef SC_LOADOUT_VERSION_1_3
+    if (name == kLoadoutOutfit) return SetOutfitCapabilities(ready);
+    if (name == kLoadoutAsync)
+        return ready ? Ready(kLoadoutOutfit) && Ready(kLoadoutAsync) : SetOutfitCapabilities(false);
+#endif
     if (!FindCap(name)) return false;
     return sco::caps::Set(name.c_str(), ready, ready ? nullptr : "switched off in the scuba mock game") == sco::Result::Ok;
 }
 
 bool ApplyProfile(const std::string& profile) {
     if (profile != "all" && profile != "game_pack" && profile != "none") return false;
+#ifdef SC_LOADOUT_VERSION_1_3
+    SetOutfitCapabilities(false);
+#endif
     for (const auto& c : kCaps) {
         const bool on = (profile == "all" && c.defaultOn) || (profile == "game_pack" && c.gamePack);
         sco::caps::Set(c.name, on, on ? nullptr : "off in the scuba mock game profile");

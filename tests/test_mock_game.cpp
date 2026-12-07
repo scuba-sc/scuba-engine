@@ -19,6 +19,7 @@
 #include "sc_inventory.h"
 #include "sc_gamerules.h"
 #include "sc_input.h"
+#include "sc_loadout.h"
 #include "sc_owned.h"
 #include "sc_relocation.h"
 
@@ -70,8 +71,8 @@ Json Call(Registry& registry, const char* request) {
 bool Success(const Json& response) { return response.find("result") != nullptr; }
 
 void ToggleTests(const sco_api* api) {
+    CHECK(api->has("game.loadout.outfit") == 0 && api->has("game.loadout.async") == 0);
     const auto caps = mg::Capabilities();
-    CHECK(caps.size() == 62 + kActorStatsExtra);
     for (const auto& cap : caps) {
         CHECK(mg::SetCapability(cap.name, false));
         CHECK(api->has(cap.name.c_str()) == 0);
@@ -104,7 +105,9 @@ void ToggleTests(const sco_api* api) {
     for (const auto& cap : mg::Capabilities()) CHECK(!cap.ready);
     CHECK(mg::ApplyProfile("game_pack"));
     CHECK(api->has("game.actors.state") == 0 && api->has("game.world.free_camera") == 0);
+    CHECK(api->has("game.loadout.outfit") == 0 && api->has("game.loadout.async") == 0);
     CHECK(mg::ApplyProfile("all"));
+    CHECK(api->has("game.loadout.outfit") == 0 && api->has("game.loadout.async") == 0);
     CHECK(!mg::ApplyProfile("bad"));
 
     const void* table = nullptr;
@@ -137,9 +140,8 @@ void ToggleTests(const sco_api* api) {
 #endif
     CHECK(api->query_service(SC_GAMERULES_SERVICE_NAME, SC_GAMERULES_VERSION_1_0, &table) == SCO_OK && table);
     CHECK(api->query_service(SC_GAMERULES_SERVICE_NAME, SC_GAMERULES_VERSION_1_1, &table) == SCO_OK && table);
-    CHECK(api->query_service("game.loadout", 0x10001u, &table) == SCO_OK && table);
-    CHECK(api->query_service("game.loadout", 0x10002u, &table) == SCO_OK && table);
-    CHECK(api->query_service("game.loadout", 0x10003u, &table) == SCO_UNAVAILABLE && !table);
+    CHECK(api->query_service(SC_LOADOUT_SERVICE_NAME, SC_LOADOUT_VERSION_1_1, &table) == SCO_OK && table);
+    CHECK(api->query_service(SC_LOADOUT_SERVICE_NAME, SC_LOADOUT_VERSION_1_2, &table) == SCO_OK && table);
     CHECK(api->query_service(SC_GAMERULES_SERVICE_NAME, SC_GAMERULES_VERSION_1_0, &table) == SCO_OK && table);
     CHECK(api->query_service(SC_GAMERULES_SERVICE_NAME, SC_GAMERULES_VERSION_1_1, &table) == SCO_OK && table);
     CHECK(api->query_service("sco.ui.surfaces", 0x10000u, &table) == SCO_OK && table);  // the kit's own, 2.3.0
@@ -261,7 +263,7 @@ void InventoryAndGameRulesTests() {
 void MetadataTests(sco_plugin* self) {
     const auto* input = Query<sc_input_v1>(SC_INPUT_SERVICE_NAME, SC_INPUT_SERVICE_VERSION);
     uint32_t count = 0;
-    CHECK(input->count(self, &count) == SCO_OK && count == SC_INPUT_ACTION_COUNT && count == 1297);
+    CHECK(input->count(self, &count) == SCO_OK && count == SC_INPUT_ACTION_COUNT);
     for (uint32_t id = 1; id <= count; ++id) {
         sc_input_action_info byId{};
         byId.size = sizeof(byId);
