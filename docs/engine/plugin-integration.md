@@ -34,6 +34,7 @@ With `SCUBA_BUILD_TESTS=OFF`, CMake packages the `legacy` development profile fr
 selected Core checkout and builds the four plugins and standalone checker without the host.
 
 ```sh
+git -c core.autocrlf=false submodule update --init
 cmake -S plugins -B build-plugin-sdk -DSCUBA_BUILD_TESTS=OFF
 cmake --build build-plugin-sdk --target scuba_plugins sco-plugin-check
 for plugin in mp_chat org_social diegetic_asop diegetic_shop_inv; do
@@ -96,7 +97,7 @@ The offline source contains per-feature synthetic workflows and checker scripts,
 `tools/check_build_sdk.py`, `tools/contracts_sdk_check.py`, `check_crew_sdk.py`, `check_creative_sdk.py`,
 `check_discord_sdk.py`, `check_inspector_sdk.py`, `check_mining_sdk.py`, `check_npc_sdk.py`,
 `check_quantum_sdk.py`, `check_spawn_sdk.py`, and `check_teleport_sdk.py`. These compile/check
-published SDK consumers and synthetic seams; they are not substitutes for Windows/game
+SDK consumers and synthetic seams; they are not substitutes for Windows/game
 acceptance. Current source also has test workflows for Crew, NPC, Spawn, Contracts, Quantum,
 Teleport/travel, and metadata. They remain owned and runnable from sc-offline.
 
@@ -124,8 +125,9 @@ four-step scenario with the same four modules loaded. These are lifecycle and sa
 not native game behavior.
 
 `tests/profiles/scmp_multiplayer.json` and its expectations are a reusable external-module
-profile. Run it after building sc-mp against the published SDK 2.4.0 archive and placing the resulting
-plugin in a host root:
+profile. Build sc-mp from its Core submodule, or point both builds at the same clean Core
+checkout using `SCO_CORE_DIR` to compare their integration at one source revision. Stage
+the resulting plugin and its manifest under a host plugin root:
 
 ```sh
 node tests/profile_mcp.mjs \
@@ -147,17 +149,17 @@ still verify callback dispatch and reject invalid panel events.
 
 ### Shared-service readiness reconciled with sco-core
 
-Published SDK 2.4.0 headers/status metadata do contain `game.missions`, `game.mining`, `game.relocation`,
-`game.quantum`, and `game.inventory.layout`. Current main likewise contains their status rows.
-The gap is provider readiness/admission, not a missing name in the published C ABI:
+The SDK 2.5 development line declares `game.missions`, `game.mining`, `game.relocation`,
+`game.quantum`, and `game.inventory.layout`. The gap is provider readiness/admission, not
+a missing declaration in the plugin ABI:
 
 | Consumer | Public contract and current status | Work still needed |
 | --- | --- | --- |
 | Contracts | `game.missions` 1.0 and `game.economy` are exposed; mission capabilities default OFF in the registry. Core source has an offline mission provider, but it only enables capabilities for a validated/admitted backend. | Core/offline owners must confirm a product-bound ready backend and prove status/offer/accept/progress behavior. Static registry presence is not availability. |
 | Mining | `game.mining` 1.0 exists; capability is OFF by default and the product setting defaults false. | Core must prove an admitted adapter and owner cleanup; offline must keep the disabled/fail-closed default until then. |
-| Gear presets | SDK 2.4.0 `sc_inventory.h` exposes `game.inventory.layout`; registry marks the capability OFF. | There is no ready product table/provider in the current consumer path. Track this as a provider gap, not as an absent header. The consumer is development-only. |
-| Teleport | SDK 2.4.0 has `game.relocation` 1.0; the product path is gated by offline admission and the relocation/position capabilities. | Confirm product admission/capability state and native movement acceptance; do not infer support from the registry row. |
-| Quantum | SDK 2.4.0 has `game.quantum` 1.0; `game.quantum.control` defaults OFF. | Core needs a verified control backend plus cleanup/admission; offline controls remain gated. |
+| Gear presets | `sc_inventory.h` exposes `game.inventory.layout`; registry marks the capability OFF. | There is no ready product table/provider in the current consumer path. Track this as a provider gap, not as an absent header. The consumer is development-only. |
+| Teleport | `game.relocation` 1.0 is declared; the product path is gated by offline admission and the relocation/position capabilities. | Confirm product admission/capability state and native movement acceptance; do not infer support from the registry row. |
+| Quantum | `game.quantum` 1.0 is declared; `game.quantum.control` defaults OFF. | Core needs a verified control backend plus cleanup/admission; offline controls remain gated. |
 | Build | Public `sco.content`, world-control, raycast, spatial, and owned entity interfaces exist. | The live native provider must publish each required capability; ray/entity operations remain game-only. |
 | Crew / Spawn / NPC | Public actor/entity/vehicle services and capability rows exist, including NPC ownership, seat, and flight-ready paths. | Verify provider cleanup, streamed-state semantics, seat authority, and exact-build behavior in game. CTest/mock success is not game proof. |
 | Inspector | Read-only actor/entity/stat/gamerules/inventory contracts exist, with some capabilities off or experimental. | Report section-level unavailable/unknown values until a real provider succeeds; do not fabricate zero/default readings. |
@@ -181,4 +183,4 @@ capabilities.
   naming so its module suffix and `plugin.ini` entry agree. The host can load the plugin and keep
   the panel, but game movement/entity behavior remains untested here.
 
-No in-game testing, release choice, or published-artifact pin change is part of this profile.
+This profile does not run the game or qualify a release.

@@ -1,5 +1,9 @@
 # scuba-engine handoff — 2026-10-30 (draft)
 
+Historical handoff: the SDK archive commands and dependency choices below describe the
+2026-10-30 branch. Use the [current source-build instructions](../../README.md#build-scuba-hostd)
+for this branch.
+
 Branch `handoff/native-visual-acceptance-20261030` = main `8373c52` + 1 commit
 (`Complete bounded native plugin visual acceptance and fix private ImGui context setup`).
 Details: `docs/native-parity-acceptance.md` and the three feature notes.

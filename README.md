@@ -4,6 +4,12 @@ The browser studio is an OS-independent tool for building and testing [sco-core]
 
 Status: integrated out-of-game sandbox. Licence: GPL-3.0-only ([LICENSE](LICENSE)). This project ships no game files, and **nothing here has been verified inside Star Citizen**.
 
+**SDK status:** This development branch follows sco-core SDK **2.5.0** (`2.5.0-dev.1`).
+`sdk-v2.5.0-rc.1` is the candidate target recorded in Core, not a published tag.
+The latest published SDK is `sdk-v2.4.0`; `sdk-v2.4.1-rc.1` is a pre-release.
+The engine consumes plugin API 1.x. Core's Platform 3.0 (ABI 2) is a separate track,
+not the SDK interface used by this engine.
+
 ## Feature tour
 
 - **Widgets** renders loaded plugins through the SDK's retained widgets service. The studio bridge exposes widgets 1.2 features and advertises 1.3 numeric presentation when both the SDK declaration and host snapshot support it; input travels back through hostd.
@@ -24,6 +30,7 @@ directories, zip archives and `.scpak` packs with sco-core's overrides on top. D
 [docs/engine/architecture.md](docs/engine/architecture.md); VFS: [docs/engine/vfs.md](docs/engine/vfs.md).
 
 ```sh
+git -c core.autocrlf=false submodule update --init
 cmake -S . -B build -A x64 && cmake --build build --config Release
 build/engine/Release/scuba-engine.exe --open models/cube.obj --mount D:/assets.zip=packs@20
 ```
@@ -38,8 +45,8 @@ textures yet), CPU picking.
 - CMake 3.21+, a C++20 compiler (clang, GCC or MSVC), 64-bit
 - Supported native host runtime builds: Linux x64 with GCC/Clang and Windows x64 with MSVC
 - Node.js 22.12+ (24 is what CI uses) for the studio
-- Python 3 for native plugin export; Bun and Lua 5.4 for the generated-plugin CTest
-- Network access on first configure (the sco-core SDK kit is downloaded), or a local copy of the release assets
+- Git and Python 3 to package the SDK from Core source; Bun and Lua 5.4 for the generated-plugin CTest
+- Network access for the Core submodule and any uncached third-party dependencies
 
 ## Build scuba-hostd
 
@@ -52,9 +59,11 @@ ctest --test-dir build --output-on-failure
 
 Build and CTest before running studio tests: Asset Lab's loader tests consume synthetic files generated at `build/tests/assets-fixtures`. If using another build directory, generate its fixtures and copy them to that location before `npm test`.
 
-Configure packages the `host-source-sc` development kit from the clean `external/sco-core`
-checkout and stages it under `build/_sdk/`. The submodule commit is the sole Core pin. The
-build reads the SDK version from Core and does not download a published SDK asset.
+Configure builds the `host-source-sc` development kit for the native host and editor from the
+clean `external/sco-core` checkout and stages it under `build/_sdk/`. The standalone plugin build
+uses the `legacy` development profile from the same Core source. The submodule commit is the only
+Core pin; CMake reads `sdk/VERSION` and `sdk/DEVELOPMENT_VERSION` from that checkout rather than
+downloading an SDK release asset.
 
 Use `-DSCO_CORE_DIR=/path/to/sco-core` or set the `SCO_CORE_DIR` environment variable to build
 against another clean checkout. The CMake option takes precedence. To update the submodule:

@@ -7,14 +7,13 @@ The SDK's star topology relays joiner messages through Peer 1. No game process,
 game files, or proprietary fixtures are used.
 
 The supported host runtime platforms are Linux x64 and Windows x64. macOS
-process-launch code remains for standalone developer tooling, but the full host
-runtime is not supported there with the pinned sco-core 2.4.0 package: Apple's
-libc++ lacks the C++20 atomic shared-pointer specialization used by that
-package. Hosted runtime CI therefore covers Linux and Windows only.
+process-launch code remains for standalone developer tooling; hosted runtime CI
+covers Linux and Windows only.
 
 ## Run
 
 ```sh
+git -c core.autocrlf=false submodule update --init
 cmake -S . -B build
 cmake --build build
 cd studio

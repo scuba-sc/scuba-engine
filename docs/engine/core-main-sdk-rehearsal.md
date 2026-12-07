@@ -12,8 +12,8 @@ cmake --build build-core-main --config Release
 ctest --test-dir build-core-main -C Release --output-on-failure
 ```
 
-The sections below retain the evidence from the original issue-37 SDK rehearsal, not the
-current build inputs or commands.
+The historical evidence below refers to the original issue-37 rehearsal. Commands explicitly
+marked as current use the source-built kits, not those older archives.
 
 ## Exact selected inputs
 
@@ -42,6 +42,7 @@ headers, helper and checker and each plugin's own sources. Current builds use th
 boundary with a source-built plugin kit:
 
 ```sh
+git -c core.autocrlf=false submodule update --init
 cmake -S tests/sdk_archive_plugins -B build-archive-plugins -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-archive-plugins
 ctest --test-dir build-archive-plugins --output-on-failure
