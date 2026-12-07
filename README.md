@@ -60,10 +60,11 @@ ctest --test-dir build --output-on-failure
 Build and CTest before running studio tests: Asset Lab's loader tests consume synthetic files generated at `build/tests/assets-fixtures`. If using another build directory, generate its fixtures and copy them to that location before `npm test`.
 
 Configure builds the `host-source-sc` development kit for the native host and editor from the
-clean `external/sco-core` checkout and stages it under `build/_sdk/`. The standalone plugin build
-uses the `legacy` development profile from the same Core source. The submodule commit is the only
-Core pin; CMake reads `sdk/VERSION` and `sdk/DEVELOPMENT_VERSION` from that checkout rather than
-downloading an SDK release asset.
+clean `external/sco-core` checkout and stages it under `build/_sdk/`. A default `cmake -S plugins`
+configure also uses the host-source kit. Pass `-DSCUBA_BUILD_TESTS=OFF` with `-S plugins` to
+use the `legacy` development profile from the same Core source for the standalone plugin build.
+The submodule commit is the only Core pin; CMake reads `sdk/VERSION` and
+`sdk/DEVELOPMENT_VERSION` from that checkout rather than downloading an SDK release asset.
 
 Use `-DSCO_CORE_DIR=/path/to/sco-core` or set the `SCO_CORE_DIR` environment variable to build
 against another clean checkout. The CMake option takes precedence. To update the submodule:

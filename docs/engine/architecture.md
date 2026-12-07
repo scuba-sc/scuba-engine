@@ -90,7 +90,7 @@ Renderer::Submit(N) ────────────────────
 
 ## sco-core binding (`include/scuba/sco/sco_host.h`)
 
-`ScoHost::Start` boots `sco::app` headless with the published kit, publishes the mock game's
+`ScoHost::Start` boots `sco::app` headless with the source-built kit, publishes the mock game's
 synthetic `game.*` tables (`scuba_kernel`, shared with `scuba-hostd`), and loads plugins from the
 staged plugin root. The calling thread becomes the game thread; `Tick` runs once per frame before
 the UI is built. Plugins appear in the Plugins panel; every `sco.widgets` panel gets a dockable

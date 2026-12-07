@@ -1,8 +1,9 @@
 # scuba-engine architecture
 
 scuba-engine is a studio for building and testing sco-core plugins and UI without the game.
-CMake packages the `host-source-sc` kit from Core source for `scuba-hostd` and the native editor;
-the standalone plugin build uses the `legacy` profile from the same source. See
+CMake packages the `host-source-sc` kit from Core source for `scuba-hostd`, the native editor,
+and the default `cmake -S plugins` configure. The standalone plugin configuration
+(`-S plugins -DSCUBA_BUILD_TESTS=OFF`) uses the `legacy` profile from the same source. See
 [Build scuba-hostd](../README.md#build-scuba-hostd) for checkout selection and SDK status.
 Nothing in this repository has run inside Star Citizen; it ships no game files or game data.
 
